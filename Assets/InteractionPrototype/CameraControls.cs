@@ -26,11 +26,11 @@ public class CameraControls
         ZoomOut = new Rect(safe.xMax - 148 * scale, top + 10 * scale, 30 * scale, 30 * scale);
         stageLabel = new Rect(safe.xMax - 236 * scale, top + 10 * scale, 45 * scale, 30 * scale);
         float width = Mathf.Min(340 * scale, safe.width - 32 * scale);
-        float height = (SettingsOpen ? 280 : 240) * scale;
+        float height = (SettingsOpen ? 280 : 216) * scale;
         panel = new Rect(safe.center.x - width / 2, top + (safe.height - height) / 2, width, height);
         float left = panel.x + 28 * scale, buttonWidth = width - 56 * scale;
-        Continue = new Rect(left, panel.y + 112 * scale, buttonWidth, 42 * scale);
-        Settings = new Rect(left, panel.y + 166 * scale, buttonWidth, 42 * scale);
+        Continue = new Rect(left, panel.y + 88 * scale, buttonWidth, 42 * scale);
+        Settings = new Rect(left, panel.y + 142 * scale, buttonWidth, 42 * scale);
         Motion = new Rect(left, panel.y + 88 * scale, buttonWidth, 42 * scale);
         Labels = new Rect(left, panel.y + 142 * scale, buttonWidth, 42 * scale);
         Back = new Rect(left, panel.y + 212 * scale, buttonWidth, 38 * scale);
@@ -95,7 +95,6 @@ public class CameraControls
         }
         else
         {
-            GUI.Label(new Rect(panel.x, panel.y + 66 * scale, panel.width, 25 * scale), "Above the clouds", text);
             Button(Continue, "Continue");
             Button(Settings, "Settings");
         }
