@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Game/After the Rain.unity
+    guid: e1d6897eb5bafa749a3e917934029ecc
+  - enabled: 1
     path: Assets/InteractionPrototype/Interaction Prototype.unity
     guid: 001ade6dbf205b64f90db7db59250b48
   m_configObjects:

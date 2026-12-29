@@ -1,6 +1,16 @@
-# Mayapur World - interaction prototype
+# Mayapur World | After the Rain
 
-Unity **6000.5.7f1**. Working branch: **interaction-prototype**.
+Open this project with **Unity 6000.5.7f1**. Select **Assets/Game/After the Rain.unity**, press Play and click the Game view. The scene loads its artwork and 3D actors when play begins.
+
+Tap a boat. Open the folded map, visit Chiku in Mayabon, paint something with Baagh and take it to Kumira’s table. Try making room for a friend. Walk by tapping or dragging, or use the keyboard. Scroll or pinch to change the view. The overview is stationary. Tap a friend to jump straight there, or close the map to return to the same spot.
+
+[Playthrough, build instructions and test plan](docs/Gameplay-Prototype.md) · [Artwork and scale sources](docs/Art-Sources.md)
+
+The gameplay-prototype branch keeps the previous interactions in a separate scene. The two stories use independent state.
+
+## Earlier interaction prototype
+
+The previous scene is still included in this branch.
 
 1. Open this folder as a project in Unity Hub using the version above.
 2. Open `Assets/InteractionPrototype/Interaction Prototype.unity`.
@@ -10,10 +20,10 @@ Touch and drag anywhere in the world to move; tap nearby objects to interact. Mo
 
 Pinch, scroll, or use the +/- buttons to switch between the original close view, a front-facing overview of the larger world, and an above-cloud menu with **Continue** and **Settings**. Continue preserves the current play session.
 
-In the overview, drag anywhere to move the visiting friend's portrait at twice walking speed. Look for Sheela at the pond, Baagh by Town Square and Chiku at the farm or Nani's table. Zoom in at any point to resume walking with the 3D player.
+Only in the older greybox scene, drag anywhere in the overview to move the visiting friend's portrait at twice walking speed. Look for Sheela at the pond, Baagh by Town Square and Chiku at the farm or Nani's table. Zoom in at any point to resume walking with the 3D player.
 
 Tap Chiku near the first farm to start Supper at Nani's. Grow four vegetables, pick four fruits and cook four meals. Tap the table in Nani's green house once per meal. Chiku, Nani, Friend 1 and Friend 2 sit down when all four plates are filled.
 
-See [the prototype guide](Assets/InteractionPrototype/README.md) for the scripts, camera stages, gameplay rules, and Inspector wiring. The camera orbits its focus during zooms; soft procedural clouds close over the world for the menu and part on Continue. This is also the enabled build scene. Earlier Mayapur assets and scenes are retained in their original folders.
+See [the prototype guide](Assets/InteractionPrototype/README.md) for the scripts, camera stages, gameplay rules, and Inspector wiring. The camera orbits its focus during zooms; soft procedural clouds close over the world for the menu and part on Continue. This is the second enabled scene. Earlier Mayapur assets and scenes are retained in their original folders.
 
 Unity regenerates Library, Temp, Logs, UserSettings, and IDE files locally; these are not source files.

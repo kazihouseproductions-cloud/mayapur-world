@@ -6,6 +6,9 @@ using TouchPhase = UnityEngine.InputSystem.TouchPhase;
 // Input only. PlayerController reads these values and performs the game actions.
 public class SimpleTouchControls
 {
+    // Other scenes can supply their own tap targets and still share the joystick and pinch logic.
+    public bool UseSceneHud { get; set; }
+    public bool AllowDrag { get; set; } = true;
     public Vector2 Move { get; private set; }
     public bool TappedWorld { get; private set; }
     public Vector2 TapPosition { get; private set; }
@@ -103,7 +106,7 @@ public class SimpleTouchControls
         {
             tapCancelled = true;
             // A world touch becomes a joystick only after dragging. A short tap still interacts.
-            if (!ended && !tapStartedOnUI && stickFinger == -1 && (camera == null || camera.AllowsGameplay))
+            if (AllowDrag && !ended && !tapStartedOnUI && stickFinger == -1 && (camera == null || camera.AllowsGameplay))
             {
                 stickFinger = id;
                 tapFinger = -1;
@@ -122,6 +125,7 @@ public class SimpleTouchControls
 
         if (camera != null && camera.Controls.HandleTap(tapStart, point, camera)) return;
         if (camera != null && !camera.AllowsGameplay) return;
+        if (UseSceneHud) { TappedWorld = true; TapPosition = screenPosition; return; }
         if (resetRect.Contains(tapStart)) ResetPressed = resetRect.Contains(point);
         else if (helpRect.Contains(tapStart)) HelpPressed = helpRect.Contains(point);
         else if (!tapStartedOnUI && !OverUI(point))
@@ -133,6 +137,7 @@ public class SimpleTouchControls
 
     bool OverUI(Vector2 point)
     {
+        if (UseSceneHud) return false;
         if (camera != null && camera.Controls.IsOverUI(point, camera)) return true;
         if (camera != null && camera.Stage == CameraFollow.ZoomStage.Clouds) return false;
         bool inventoryVisible = camera == null || camera.Stage == CameraFollow.ZoomStage.Close;
@@ -251,6 +256,7 @@ public class SimpleTouchControls
             GUI.DrawTexture(new Rect(center.x - knob / 2, center.y - knob / 2, knob, knob), circle);
             GUI.color = old;
         }
+        if (UseSceneHud) { GUI.backgroundColor = oldBackground; return; }
         GUI.Box(resetRect, "");
         GUI.Label(resetRect, "Reset", labelStyle);
         GUI.Box(helpRect, "");
