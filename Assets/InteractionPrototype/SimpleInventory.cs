@@ -17,6 +17,7 @@ public class SimpleInventory : MonoBehaviour
     public Slot[] slots;
     public int capacityPerItem = 6;
     public bool ShowHUD { get; set; } = true;
+    public event System.Action MealsChanged;
     GUIStyle slotStyle;
 
     void Awake()
@@ -45,6 +46,7 @@ public class SimpleInventory : MonoBehaviour
         var slot = FindSlot(item);
         slot.count++;
         Refresh(slot);
+        if (item == Item.Meal) MealsChanged?.Invoke();
         return true;
     }
 
@@ -54,6 +56,7 @@ public class SimpleInventory : MonoBehaviour
         var slot = FindSlot(item);
         slot.count--;
         Refresh(slot);
+        if (item == Item.Meal) MealsChanged?.Invoke();
         return true;
     }
 
@@ -64,6 +67,7 @@ public class SimpleInventory : MonoBehaviour
             slot.count = 0;
             Refresh(slot);
         }
+        MealsChanged?.Invoke();
     }
 
     void Refresh(Slot slot)

@@ -27,6 +27,7 @@ public class CameraFollow : MonoBehaviour
 
     Camera view;
     CloudCurtain curtain;
+    MapCharacterStickers stickers;
     Vector3 closeFocusOffset, fromFocus;
     Quaternion closeRotation, fromRotation;
     float closeSize, closeDistance, fromSize, progress = 1f, previousTimeScale = 1f;
@@ -37,6 +38,7 @@ public class CameraFollow : MonoBehaviour
     void Awake()
     {
         view = GetComponent<Camera>();
+        stickers = GetComponent<MapCharacterStickers>();
         curtain = clouds != null ? clouds.GetComponent<CloudCurtain>() : null;
         // Capture the existing shot exactly; zooming back in restores this framing.
         Vector3 closeOffset = transform.position - player.position;
@@ -113,6 +115,7 @@ public class CameraFollow : MonoBehaviour
         if (clouds != null && Stage != ZoomStage.Clouds && !Transitioning) clouds.SetActive(false);
         SetLabels(localLabels, ShowLabels && !Transitioning && Stage == ZoomStage.Close);
         SetLabels(mapLabels, ShowLabels && !Transitioning && Stage == ZoomStage.Map);
+        if (stickers != null) stickers.SetMapBlend(perspective);
     }
 
     float MapLensSlope() => Mathf.Tan(Mathf.Clamp(mapFieldOfView, 10f, 35f) * .5f * Mathf.Deg2Rad);
@@ -178,6 +181,7 @@ public class CameraFollow : MonoBehaviour
     void OnDisable()
     {
         RestoreWorldTime();
+        if (stickers != null) stickers.SetMapBlend(0);
         if (view != null)
         {
             view.nearClipPlane = originalNearClip;
@@ -187,6 +191,7 @@ public class CameraFollow : MonoBehaviour
     }
     void OnGUI()
     {
+        if (stickers != null) stickers.Draw(view);
         if (curtain != null) curtain.Draw();
         Controls.Draw(this);
     }

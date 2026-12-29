@@ -9,8 +9,11 @@ public class PlayerController : MonoBehaviour
     public float moveSpeed = 3f;
     public float interactionRange = 1.6f;
     public SimpleInteractable[] interactables;
+    public SupperQuest supperQuest;
 
     public SimpleInventory Inventory { get; private set; }
+    public float CurrentMoveSpeed => cameraRig != null && cameraRig.Stage == CameraFollow.ZoomStage.Map
+        ? moveSpeed * 2f : moveSpeed;
 
     CharacterController controller;
     CameraFollow cameraRig;
@@ -34,6 +37,7 @@ public class PlayerController : MonoBehaviour
         Inventory = GetComponent<SimpleInventory>();
         cameraRig = viewCamera.GetComponent<CameraFollow>();
         startingPosition = transform.position;
+        if (supperQuest != null) messageUntil = 0f;
     }
 
     void Update()
@@ -95,7 +99,7 @@ public class PlayerController : MonoBehaviour
 
         Vector3 direction = right * input.x + forward * input.y;
         // SimpleMove supplies gravity and stops against the cubes' colliders.
-        controller.SimpleMove(direction * moveSpeed);
+        controller.SimpleMove(direction * CurrentMoveSpeed);
     }
 
     void TapWorld(Vector2 screenPosition)
@@ -176,11 +180,12 @@ public class PlayerController : MonoBehaviour
             item.ResetInteraction();
 
         Inventory.Clear();
+        if (supperQuest != null) supperQuest.ResetQuest();
         touchControls.Clear();
         if (cameraRig != null) cameraRig.SetStage(CameraFollow.ZoomStage.Close);
 
         nearbyObject = null;
-        lastAction = "Reset. Backpack empty; supplies and residents restored.";
+        lastAction = supperQuest != null ? "Reset. Tap Chiku by the farm to begin." : "Backpack and village reset.";
         messageUntil = Time.time + 4f;
     }
 
@@ -197,6 +202,11 @@ public class PlayerController : MonoBehaviour
         float belowHint = top + (safe.width < 600 ? 36 : 24);
         string hint = safe.width < 600 ? "Drag: move   Tap: use\nPinch / scroll / +/-: zoom" : "Drag: move   Tap: use   Pinch / scroll / +/-: zoom";
         GUI.Label(new Rect(left, top, Mathf.Min(380, safe.width - 24), 30), hint, textStyle);
+        if (supperQuest != null && (cameraRig == null || cameraRig.Stage == CameraFollow.ZoomStage.Close))
+        {
+            GUI.Label(new Rect(left, belowHint, Mathf.Min(360, safe.width - 24), 18), supperQuest.Objective, textStyle);
+            belowHint += 18;
+        }
         if (showHelp)
         {
             GUI.backgroundColor = new Color(1f, 1f, 1f, .20f);

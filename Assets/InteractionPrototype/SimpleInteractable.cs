@@ -4,7 +4,7 @@ using UnityEngine.Serialization;
 [RequireComponent(typeof(MeshRenderer), typeof(BoxCollider))]
 public class SimpleInteractable : MonoBehaviour
 {
-    public enum InteractionType { Door, Plant, Fruit, Stove, Seeds, Water, Friend }
+    public enum InteractionType { Door, Plant, Fruit, Stove, Seeds, Water, Friend, SupperTable }
     public enum FarmStage { Empty, Planted, Growing, Ready }
     public enum StoveStage { Empty, Cooking, Ready }
 
@@ -36,6 +36,8 @@ public class SimpleInteractable : MonoBehaviour
     [Header("Resident")]
     public string friendName;
     public GameObject receivedFoodCube;
+    [Tooltip("Assigned to the four supper guests and to Nani's table.")]
+    public SupperQuest supperQuest;
     public int MealsReceived { get; private set; }
 
     public bool Used { get; private set; }
@@ -104,7 +106,9 @@ public class SimpleInteractable : MonoBehaviour
                     if (CookingStage == StoveStage.Cooking) return "Cooking... " + SecondsLeft(mealReadyAt) + "s";
                     if (CookingStage == StoveStage.Ready) return "E - Take cooked meal";
                     return "E - Put 1 Vegetable + 1 Fruit in stove";
-                case InteractionType.Friend: return "E - Give a meal to " + friendName;
+                case InteractionType.Friend:
+                    return (supperQuest != null ? "E - Talk to " : "E - Give a meal to ") + friendName;
+                case InteractionType.SupperTable: return supperQuest.TablePrompt;
                 default: return "";
             }
         }
@@ -124,7 +128,8 @@ public class SimpleInteractable : MonoBehaviour
                 return "Door opened. Walk inside to reveal the room.";
             case InteractionType.Plant: return UseFarm(inventory);
             case InteractionType.Stove: return Cook(inventory);
-            case InteractionType.Friend: return GiveFood(inventory);
+            case InteractionType.Friend: return supperQuest != null ? supperQuest.TalkTo(this) : GiveFood(inventory);
+            case InteractionType.SupperTable: return supperQuest.ServeOne();
             default: return "";
         }
     }
@@ -189,7 +194,7 @@ public class SimpleInteractable : MonoBehaviour
             if (!inventory.AddOne(SimpleInventory.Item.Meal)) return "Meal stack is full. The food will wait on the stove.";
             mealCube.SetActive(false);
             CookingStage = StoveStage.Empty;
-            return "+1 Meal taken out of the stove. Bring it to a resident.";
+            return "+1 Meal taken out of the stove and packed.";
         }
         if (!inventory.Has(SimpleInventory.Item.Vegetable) || !inventory.Has(SimpleInventory.Item.Fruit))
             return "Need 1 Vegetable AND 1 Fruit. Your items are kept.";
