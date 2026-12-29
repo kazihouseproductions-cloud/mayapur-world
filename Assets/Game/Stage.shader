@@ -4,6 +4,7 @@ Shader "Mayapur/Stage"
     {
         _Tint("Paint", Color) = (1,1,1,1)
         _Kind("0 model, 1 pigment, 2 scenery", Float) = 0
+        _GroundLight("Late afternoon",2D)="black" {}
         _Woodland("Mayabon surface reference",2D)="white" {}
     }
     SubShader
@@ -12,6 +13,8 @@ Shader "Mayapur/Stage"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
+        TEXTURE2D(_GroundLight);
+        SAMPLER(sampler_GroundLight);
         TEXTURE2D(_Woodland);
         SAMPLER(sampler_Woodland);
         CBUFFER_START(UnityPerMaterial)
@@ -90,12 +93,21 @@ Shader "Mayapur/Stage"
                 half3 v = -ray;
                 half3 sun = normalize(half3(-.52,.85,-.39));
                 half shade = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.world));
-                half diffuse = saturate(.4 + dot(n,sun)*.61);
+                half diffuse = smoothstep(-.72,1.06,dot(n,sun));
                 half edge = pow(1-saturate(dot(n,v)),3);
-                half3 light = lerp(half3(.63,.49,.44),half3(1.22,1.15,1.04),diffuse);
-                half glint = pow(saturate(dot(n,normalize(v+sun))),16);
-                half3 result = base * light + half3(1,.84,.61)*(.042*glint + edge*max(0,n.y)*.087);
-                result *= lerp(half3(.67,.66,.73),half3(1,1,1),shade);
+                half sky=saturate(.48+.52*n.y);
+                half3 bounce=lerp(half3(.49,.33,.29),half3(.65,.68,.82),sky);
+                half3 light = lerp(bounce,half3(1.23,1.14,.99),diffuse);
+                half glint = pow(saturate(dot(n,normalize(v+sun))),21);
+                half3 result = base * light + half3(1,.87,.63)*(.055*glint + edge*max(0,n.y)*.12);
+                if(_Kind>1.5 && i.world.y<=5.25 && n.y>.6)
+                {
+                    float2 uv=float2(i.world.x+5000,1800-i.world.z)*.0001;
+                    half shadePool=SAMPLE_TEXTURE2D(_GroundLight,sampler_GroundLight,uv).r;
+                    result*=1-shadePool*half3(.47,.46,.40);
+                    shade=lerp(shade,1,.69);
+                }
+                result *= lerp(half3(.69,.66,.72),half3(1,1,1),shade);
                 if(i.tag<1.5 && _Kind>1.5) result=lerp(base,result,.55);
                 return half4(result,1);
             }

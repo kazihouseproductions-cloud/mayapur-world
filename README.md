@@ -4,11 +4,11 @@ Open this project with **Unity 6000.5.7f1**. Select **Assets/Game/After the Rain
 
 **Teach Sheela a trick.** In the lane, tap any three flowers on the water. The fish jumps first and Sheela’s boat copies the order. Tap one flower three times and watch who joins. When the boat lands, tap Kumira’s portrait beside your pattern. Look above the tea table. Tap the garland, then use the map to return to Sheela. The curved arrow plays your last complete pattern again. A new sequence can interrupt her reply.
 
-[Product study and family trial](docs/Product-Study.md) · [35 video notes with timecodes](docs/Playlist-Notes.md)
+[Character models, map and art checks](docs/Studio-Pass.md) · [Product study and family trial](docs/Product-Study.md) · [35 video notes with timecodes](docs/Playlist-Notes.md)
 
 **Race Sheela** by tapping a paper boat in the lane. Tap the water during the race to send a wave behind your boat. Let her win a round, or try a different boat.
 
-**Supper for four** opens from the yellow backpack. Choose the carrot marked **Farm** and tap Chiku between the trees. Tap the seed crate, choose four patches, collect water from the well and water one seed. Chiku helps with the rest. Pick from both trees and harvest the four orange carrots. Choose **Nani’s** and tap the green house door. Tap the stove to cook, then again when the lid lifts. Tap the table four times. Serve seconds by tapping a seated friend with an extra meal. To replay, choose **Cook supper again** in the backpack.
+**Supper for four** opens from the yellow backpack. Choose the carrot icon and tap Chiku between the trees. Tap the seed crate, choose four patches, collect water from the well and water one seed. Chiku helps with the rest. Pick from both trees and harvest the four orange carrots. Choose **Nani’s** and tap the green house door. Tap the stove to cook, then again when the lid lifts. Tap the table four times. Serve seconds by tapping a seated friend with an extra meal. To replay, choose **Cook supper again** in the backpack.
 
 Tap the gold door of the blue-roofed house, then tap the wooden staircase on the left. Walk across Sheela’s room or tap the stairs again to return. On the street, try the paper boats, cross the canal, spin the Mela wheel, or look for Chiku’s tree in Mayabon. Bring a pattern to Baagh’s green art house and carry your painted pot to Kumira’s tea party.
 

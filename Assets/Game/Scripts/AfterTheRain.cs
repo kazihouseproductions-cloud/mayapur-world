@@ -44,16 +44,6 @@ public sealed partial class AfterTheRain : MonoBehaviour
     // The overview is a destination picker. No velocity, tap target or path exists on it.
     Vector2 MapPosition => Town.Map(state.feet);
     // Keep both portraits tappable if the visitor stops on a friend's marker.
-    Vector2 PinAt(int i)
-    {
-        var pin=Town.Pins[i];
-        var away=pin-MapPosition;
-        if(away.sqrMagnitude>=104*104)return pin;
-        if(away.sqrMagnitude<1)away=Vector2.right;
-        pin=MapPosition+away.normalized*104;
-        if(pin.y<66)pin=MapPosition+Vector2.right*104;
-        return pin;
-    }
     ViewMode mode;
     Vector2 goal, walk;
     bool walking, dirty;
@@ -122,7 +112,13 @@ public sealed partial class AfterTheRain : MonoBehaviour
         var sun=Stage.Group("Afternoon light",transform).gameObject.AddComponent<Light>();
         sun.type=LightType.Directional;
         sun.transform.rotation=Quaternion.LookRotation(new Vector3(.52f,-.85f,.39f));
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // Avoid stair-stepping across tiny faces on low-resolution mobile shadow maps.
+        // The vertex bake, street light mask and foot shadows still apply.
+        sun.shadows=LightShadows.None;
+#else
         sun.shadows=LightShadows.Soft;
+#endif
         sun.shadowBias=.45f;
         sun.shadowNormalBias=.3f;
         town=new Town(transform,scenery,paint,shade,woodland);
@@ -147,6 +143,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         // Use the same shaded pose on the map. Keep a copy after the camera
         // retires, including on mobile devices that reclaim render targets.
         for(int i=0;i<faces.Length;i++) CaptureFace(i);
+        PhotographTown();
         yield return null;
         if(testing) yield return SmokeTest();
     }
@@ -161,14 +158,15 @@ public sealed partial class AfterTheRain : MonoBehaviour
         var go=new GameObject("Portrait "+i);
         var cam=go.AddComponent<Camera>();
         cam.orthographic=true;
-        cam.orthographicSize=i==Baagh?.54f:.446f;
+        cam.orthographicSize=local?.461f:new[]{.393f,.304f,.448f,.395f,.344f}[i];
         cam.nearClipPlane=.01f;
         cam.farClipPlane=4;
         cam.clearFlags=CameraClearFlags.SolidColor;
         cam.allowHDR=false;
         cam.backgroundColor=Stage.Colour(new[]{"FFE7B1","E6F6BD","FFE3D6","C6F4EA","FFDB76","FFF0CD","FFDDD3","FFE6C6"}[i]);
-        cam.transform.rotation=Stage.Angle;
-        cam.transform.position=origin+Vector3.up*(i==Chiku?.50f:.64f)+Stage.Angle*Vector3.back*2;
+        cam.transform.rotation=local ? Quaternion.Euler(24,0,0) : Quaternion.Euler(16,0,0);
+        float focus=local?.738f:new[]{.649f,.525f,.642f,.639f,.631f}[i];
+        cam.transform.position=origin+new Vector3(i==3?-.045f:0,focus,0)+cam.transform.rotation*Vector3.back*2;
         cam.enabled=false;
         var previous=RenderTexture.active;
         var rt=RenderTexture.GetTemporary(320,320,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
@@ -457,6 +455,8 @@ public sealed partial class AfterTheRain : MonoBehaviour
     {
         input.Dispose();
         foreach(var f in friends) if(f!=null) foreach(var m in f.meshes) Destroy(m);
+        if(tinyTown)Destroy(tinyTown);
+        if(mapShade)Destroy(mapShade);
         town?.Dispose();
         if(guest!=null)foreach(var m in guest.meshes) Destroy(m);
         foreach(var tex in faces) if(tex!=null) Destroy(tex);

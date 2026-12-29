@@ -16,7 +16,7 @@ The pattern is independent of Baagh’s pot and the supper. The third tap saves 
 
 Chiku is inviting Nani and two friends to supper. Children can garden before meeting him. The game counts ingredients and meals they already have. The last plate brings all four guests to the table.
 
-1. Open the yellow backpack or the map and choose the carrot marked **Farm**. You can also walk west from the smooth-roofed house. Tap Chiku between the fruit trees.
+1. Open the yellow backpack or the map and choose the carrot icon. You can also walk west from the smooth-roofed house. Tap Chiku between the fruit trees.
 2. Tap the crate once. Pick four mounds across the two beds. You can tap several patches in succession. A drag or opening the map cancels pending work without spending anything on the remaining patches.
 3. Collect water at the well and tap one planted seed. Chiku shares the watering if you have spare water. Each sprout needs four seconds. Pick fruit from both trees while you wait, then tap the orange carrots to harvest. The crate and well each have six portions, each tree three fruit. The backpack has room for six of each item. An empty source refills in eight seconds of play.
 4. Choose **Nani’s** by her portrait in the backpack or on the map. Tap the green house door. Every house has its own stove. Tap the stove to cook one fruit and one vegetable per missing plate. Four pairs can cook together. The lid lifts after three seconds. Tap the pot again to pack the food. If you leave it in another kitchen, open the backpack for a shortcut back. Packed meals, meals in pots and served plates all count toward the four.
@@ -132,12 +132,7 @@ The camera stays on the designed side of each face. Characters keep the study po
 
 Use Unity 6000.5.7f1 with the Input System and Universal Render Pipeline already pinned in Packages. The menu **Mayapur → Build Windows playtest** makes a standalone player. The Android counterpart uses Android Build Support, SDK, NDK and OpenJDK. Switch the project to Android before using the Android build command. The old Android Playtest profile overrides the scene list for the greybox. Use the gameplay build command for this episode. Output defaults to the sibling folder `Playtest Revisions`. Override it with `MAYAPUR_OUTPUT`.
 
-The meshes are ready to use. To export from the original scale study again, run Blender 4.3 from the project root with the supplied `Tools/export_friends.py` and an external copy of `Mayapur-friends.blend`. The original study is left untouched.
-
-```text
-blender -b "path/to/Mayapur-friends.blend" -P Tools/export_friends.py -- Assets/Game/Actors
-blender --factory-startup -b "path/to/Mayapur-friends.blend" -P Tools/build_town.py -- Assets/Game/World
-```
+The meshes are ready to use. See [Character and town modelling](Studio-Pass.md) to rebuild from the Blender study or to export a separate editable cast file.
 
 For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Use `-walkTown` on a separate clean run for continuous walking, indoor cutaways, raised deck, pier and ground projection checks. Use `-checkSupper` on a separate run to verify the earlier scene. Run `-tryBoats -tryGarden -tryDinner` for the race and quick gardening route, and run `-tryReturn` separately for replay and navigation. Use `-checkKitchen` for the integrated supper route and `-resumeKitchen` immediately afterwards to check a fresh process. Each clean run resets the automated save. Run each resume check directly after its matching story. Run `-tryLilies` and then `-resumeLilies` for the river. For the silent clip, use a separate folder with `-mayapurTest` and `-filmLilies`. It writes 540 numbered JPEG frames at 30 frames per simulated second. Keep the player window visible for graphics checks.
 
@@ -157,7 +152,7 @@ Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayap
 | One story and free play | The test tries an empty pot, changes from fireflies to leaves, paints a blue leaf pot, tries the cushion early, sets down the gift, makes a place and brings Baagh to tea. It checks that the boats remain playable. |
 | Persistent choices | A second process reloads tea with the original guest and pot. A coral flower pot replaces the first gift only after delivery. |
 
-The Windows build passed **386 automated checks** across ten runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
+The previous river build passed **386 automated checks** across ten runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
 
 | Windows route | Passed |
 | --- | ---: |

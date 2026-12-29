@@ -49,13 +49,13 @@ public partial class AfterTheRain
         width=Mathf.Lerp(width,1740,lane);
         bias=(new Vector2(836,1610)-p)*.49f*lane;
         float woods=Weight(Town.Woods+new Vector2(-793,966),499,960);
-        width=Mathf.Lerp(width,1248,woods);
+        width=Mathf.Lerp(width,1336,woods);
         bias+=new Vector2(76,0)*woods;
         float yard=Weight(Town.Workshop,165,467);
-        width=Mathf.Lerp(width,708,yard);
+        width=Mathf.Lerp(width,743,yard);
         bias+=(Town.Workshop-p)*.58f*yard;
         float tea=Weight(Town.Table,185,525);
-        width=Mathf.Lerp(width,885,tea);
+        width=Mathf.Lerp(width,958,tea);
         bias+=(Town.Table-p)*.58f*tea;
         float fair=Weight(Town.Wheel,198,542);
         width=Mathf.Lerp(width,1400,fair);
@@ -70,7 +70,7 @@ public partial class AfterTheRain
             bias=(Town.Homes[room].center-p)*.54f;
         }
         float rise=Mathf.Lerp(.14f,.291f,lane);
-        rise=Mathf.Lerp(rise,.228f+.055f*Mathf.InverseLerp(921,1216,p.y-Town.Woods.y),woods);
+        rise=Mathf.Lerp(rise,.256f+.055f*Mathf.InverseLerp(921,1216,p.y-Town.Woods.y),woods);
         rise=Mathf.Lerp(rise,.245f,yard);
         rise=Mathf.Lerp(rise,.245f,tea);
         rise=Mathf.Lerp(rise,.249f,fair);

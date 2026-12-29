@@ -52,7 +52,7 @@ public partial class AfterTheRain
                 return;
             }
             // Blank map taps do nothing. Tapping your own portrait closes the map.
-            if(Near(p,MapPosition,47)) ChangeMode(ViewMode.Play);
+            if(Near(p,ReturnPin,47)) ChangeMode(ViewMode.Play);
             return;
         }
 

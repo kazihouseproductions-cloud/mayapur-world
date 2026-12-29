@@ -68,10 +68,14 @@ public sealed class FriendModel
     public readonly Transform root;
     public readonly Transform body;
     public readonly List<Mesh> meshes = new List<Mesh>();
-    readonly Transform[] rig = new Transform[6];
-    readonly Transform[] forward = new Transform[6];
+    readonly Transform[] rig = new Transform[8];
+    readonly Transform[] forward = new Transform[8];
     readonly Transform rearPose, frontPose;
     readonly float offset;
+    readonly int actor;
+    static readonly float[] Neck = {.63f,.54f,.65f,.64f,.65f};
+    static readonly float[] EyeLine = {.72f,.565f,.731f,.732f,.706f};
+    static readonly string[] Joints = {"Outfit","Foot L","Foot R","Paw L","Paw R","Tail","Neck","Eyes"};
     float gait, moving, facing = 1, greeting;
     bool front;
     public Vector2 Feet { get; private set; }
@@ -80,9 +84,13 @@ public sealed class FriendModel
 
     public FriendModel(Transform parent, TextAsset source, Material paint, Material shade, int index, TextAsset other = null)
     {
+        actor = index;
         offset = index*1.38f;
         root = Stage.Group(source.name,parent);
-        Stage.Shadow(root,shade,.99f,.57f);
+        var contact=Stage.Shadow(root,shade,.91f,.51f);
+        contact.localPosition=new Vector3(.043f,.014f,.018f);
+        var soft=Stage.Shadow(root,shade,1.13f,.77f);
+        soft.localPosition=new Vector3(.185f,.013f,.089f);
         body = Stage.Group("Pose",root);
         rearPose = Load(source,rig,paint);
         if(other)
@@ -92,6 +100,8 @@ public sealed class FriendModel
         }
     }
 
+    // The tip of Baagh's mitten in joint-local space, from model_cast.py.
+    public Vector3 BrushGrip => rig[4].TransformPoint(new Vector3(.15f,-.126f,-.17f));
     public Transform PortraitPose => frontPose != null ? frontPose : rearPose;
     public void Hide() => root.gameObject.SetActive(false);
 
@@ -106,9 +116,17 @@ public sealed class FriendModel
             int id = reader.ReadInt32(), n = reader.ReadInt32(), indices = reader.ReadInt32();
             var mesh=Stage.ReadMesh(reader,asset.name+" part "+id,n,indices);
             meshes.Add(mesh);
-            var pivot = parts[id] = Stage.Group("Pivot "+id,parent);
-            float h = id==0 ? 0 : id<3 ? .215f : id<5 ? .44f : .12f;
-            pivot.localPosition = Vector3.up*h;
+            var pivot = parts[id] = Stage.Group(Joints[id],parent);
+            float side=(id%2==0 ? 1 : -1);
+            pivot.localPosition = id switch
+            {
+                1 or 2 => new Vector3(.074f*side,.192f,0),
+                3 or 4 => new Vector3(.11f*side,actor==1?.295f:.386f,0),
+                5 => new Vector3(0,.165f,0),
+                6 => Vector3.up*Neck[actor],
+                7 => Vector3.up*EyeLine[actor],
+                _ => Vector3.zero
+            };
             var piece = Stage.Group(mesh.name,pivot);
             piece.localPosition = -pivot.localPosition;
             piece.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -117,16 +135,21 @@ public sealed class FriendModel
             renderer.shadowCastingMode = ShadowCastingMode.On;
             renderer.receiveShadows = true;
         }
+        if(parts[7] && parts[6])
+        {
+            parts[7].SetParent(parts[6],false);
+            parts[7].localPosition-=parts[6].localPosition;
+        }
         return parent;
     }
 
     public void Place(Vector2 feet, float scale)
     {
         Feet = feet;
-        Height = scale;
+        Height = scale * 1.16f;
         root.gameObject.SetActive(true);
         root.position = Town.Ground(feet);
-        root.localScale = Vector3.one * scale;
+        root.localScale = Vector3.one * Height;
     }
 
     public void Greet() => greeting = .54f;
@@ -136,7 +159,7 @@ public sealed class FriendModel
         if(!frontPose) return;
         Vector2 d = point - Feet;
         if(Mathf.Abs(d.x) > .08f) facing = d.x > 0 ? -1 : 1;
-        if(Mathf.Abs(d.y) > .08f) front = d.y > 0;
+        if(Mathf.Abs(d.y) > Mathf.Max(.08f,.2f*Mathf.Abs(d.x))) front = d.y > 0;
         frontPose.gameObject.SetActive(front);
         rearPose.gameObject.SetActive(!front);
     }
@@ -151,15 +174,26 @@ public sealed class FriendModel
         gait += dt * 13 * moving;
         if(walk.sqrMagnitude>.01f) LookAt(Feet+walk);
         var parts = front ? forward : rig;
-        if(frontPose)
+        float swing = Mathf.Sin(gait)*moving;
+        float step = Mathf.Abs(Mathf.Cos(gait))*moving;
+        for(int i=1;i<5;i++)
         {
-            float swing = Mathf.Sin(gait)*moving;
-            for(int i=1;i<=4;i++)
-                parts[i].localRotation = Quaternion.Euler((i%2==1 ? 1 : -1)*(i<3 ? 27 : -23)*swing,0,0);
-            parts[5].localRotation = Quaternion.Euler(0,Mathf.Sin(time*2.4f)*2.5f+swing*5,0);
+            if(!parts[i]) continue;
+            float side=i%2==1 ? 1 : -1;
+            float salute=i==4 ? jump*(actor==0 ? 18 : 32) : 0;
+            parts[i].localRotation=Quaternion.Euler(side*(i<3?29:-24)*swing,0,
+                i<3?0:salute-side*(1.4f*breathe+jump*6));
         }
-        body.localPosition = new Vector3(0,.032f*Mathf.Abs(Mathf.Cos(gait))*moving+.11f*jump,0);
-        body.localScale = new Vector3(facing,1+.009f*breathe+.035f*jump,1);
-        body.localRotation = Quaternion.Euler(0,0,1.1f*breathe+2.7f*moving*Mathf.Sin(gait)+jump*6);
+        if(parts[5]) parts[5].localRotation=Quaternion.Euler(0,Mathf.Sin(time*2.4f)*3+swing*7,3*breathe+step*6);
+        if(parts[6]) parts[6].localRotation=Quaternion.Euler(.9f*breathe+2.2f*step,0,-1.7f*breathe-2.3f*swing-4*jump);
+        if(parts[7])
+        {
+            float beat=Mathf.Repeat(time+offset,4.1f);
+            float blink=time<=0?0:Mathf.Clamp01(1-Mathf.Abs(beat-2.18f)*12);
+            parts[7].localScale=new Vector3(1,1-.91f*blink,1);
+        }
+        body.localPosition = Vector3.up*(.029f*step+.104f*jump);
+        body.localScale = new Vector3(facing,1+.005f*breathe,1);
+        body.localRotation = Quaternion.Euler(0,0,.87f*breathe+3.2f*swing+jump*5);
     }
 }

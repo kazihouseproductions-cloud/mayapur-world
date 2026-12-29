@@ -17,7 +17,7 @@ public sealed class Town
     public static readonly float[] MarkHeight = {288,43,99};
     public static readonly string[] Names = {"After the Rain","Mayabon","Baagh's Art House","Kumira's garden"};
     public static readonly Vector2[] Neighbours = {new(803,1462),Woods+new Vector2(-501,856),Art+new Vector2(516,3313),Court+new Vector2(-696,2507)};
-    public static readonly Vector2[] Pins = {new(990,184),new(524,169),new(1190,495),new(421,436)};
+    public static readonly Vector2[] Pins = {new(851,107),new(574,108),new(1210,526),new(262,414)};
     public static readonly Vector2 Workshop=Art+new Vector2(575,3310), Table=Court+new Vector2(-805,2470);
     public static readonly Vector2[] Crossings={Plan(699,334),Plan(1238,334),Plan(938,537),Plan(1164,719)};
     public static readonly Vector2 Wheel=Plan(798,441), School=Plan(469,782), StageDoor=Plan(775,679);
@@ -164,6 +164,7 @@ public sealed class Town
     static int Cell(float f)=>Mathf.FloorToInt(f/180);
     readonly Dictionary<int,List<Obstacle>> cells=new();
     readonly Material surface;
+    readonly Texture2D groundLight;
     readonly WalkingGrid ground, upstairs;
     readonly GameObject upper;
     Transform wheel;
@@ -209,6 +210,7 @@ public sealed class Town
         return copy.transform;
     }
     public int MeshCount => meshes.Count;
+    public GameObject Miniatures { get; private set; }
     public Town(Transform parent,TextAsset data,Material material,Material shade,Texture2D reference)
     {
         surface=new Material(material);
@@ -243,7 +245,29 @@ public sealed class Town
             var mesh=Stage.ReadMesh(reader,name,nv,nt);
             meshes.Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh=mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial=surface;
+            var renderer=go.AddComponent<MeshRenderer>();
+            if(name=="Town miniatures")
+            {
+                Miniatures=go;
+                go.layer=31;
+                go.SetActive(false);
+                renderer.shadowCastingMode=ShadowCastingMode.Off;
+                renderer.sharedMaterial=material;
+            }
+            else renderer.sharedMaterial=surface;
+        }
+        // SoftLight appends an optional single channel shadow map. Unbaked
+        // Blender exports remain playable for fast modelling iterations.
+        int first=stream.ReadByte();
+        if(first>=0)
+        {
+            int size=first | (reader.ReadByte()<<8) | (reader.ReadByte()<<16) | (reader.ReadByte()<<24);
+            if(size!=2048)throw new InvalidDataException("Ground light size");
+            groundLight=new Texture2D(size,size,TextureFormat.R8,true,true);
+            groundLight.wrapMode=TextureWrapMode.Clamp;
+            groundLight.SetPixelData(reader.ReadBytes(size*size),0);
+            groundLight.Apply(true,true);
+            surface.SetTexture("_GroundLight",groundLight);
         }
         ground=new WalkingGrid(p=>Outside(p),new(-4700,-1550),532,521,18,p=>Outside(p,2.5f));
         upstairs=new WalkingGrid(Upstairs,Homes[1].center-new Vector2(280,280),58,58,10);
@@ -298,6 +322,7 @@ public sealed class Town
     public void Dispose()
     {
         foreach(var m in meshes) Object.Destroy(m);
+        if(groundLight)Object.Destroy(groundLight);
         Object.Destroy(surface);
     }
 }

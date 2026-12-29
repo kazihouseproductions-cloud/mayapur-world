@@ -175,8 +175,11 @@ public sealed partial class RainProps
 
     public void Brush(float time,float stroke, FriendModel baagh)
     {
-        brush.localPosition=Stage.Ground(new(751,752),121)+(baagh.body.position-baagh.root.position)/.34f;
-        brush.localRotation=Quaternion.Euler(0,0,25+Mathf.Sin(time*1.7f)*3+stroke*21);
+        brush.position=baagh.BrushGrip;
+        var surface=Town.XYZ(Town.Workshop+new Vector2(-17,9),32+Mathf.Sin(time*1.7f)*2+stroke*13);
+        var delta=surface-brush.position;
+        brush.rotation=Quaternion.FromToRotation(Vector3.right,delta);
+        brush.localScale=new Vector3(Mathf.Clamp(delta.magnitude/(.34f*72),.72f,1.34f),1.16f,1.16f);
     }
 
     public void Seat(float t)

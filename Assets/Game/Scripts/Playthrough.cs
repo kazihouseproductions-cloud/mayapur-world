@@ -79,11 +79,98 @@ public partial class AfterTheRain
     }
 #endif
 
+    // Compare all six poses at a common scale in the actual build. The camera
+    // is only created when the player is explicitly launched with -tryStudio.
+    void PhotographCast()
+    {
+        var group=Stage.Group("Turntable",transform);
+        var cast=new[]{0,1,2,3,4,4};
+        float[] x={-2.39f,-1.54f,-.61f,.55f,1.42f,2.35f};
+        for(int i=0;i<cast.Length;i++)
+        {
+            var f=friends[cast[i]];
+            var pose=Instantiate(i==5?f.body.GetChild(0):f.PortraitPose,group,false);
+            pose.localPosition=new Vector3(x[i],0,0);
+            pose.gameObject.SetActive(true);
+            var eyes=pose.Find("Neck/Eyes");
+            if(eyes)eyes.localScale=Vector3.one;
+            var foot=Stage.Shadow(group,shade,1.04f,.58f);
+            foot.localPosition+=pose.localPosition;
+            var contact=Stage.Shadow(group,shade,.68f,.48f);
+            contact.localPosition+=pose.localPosition;
+        }
+        group.position=new Vector3(-8800,0,0);
+        var cam=Stage.Group("Lens",group).gameObject.AddComponent<Camera>();
+        cam.enabled=false;
+        cam.allowHDR=false;
+        cam.clearFlags=CameraClearFlags.SolidColor;
+        cam.backgroundColor=Stage.Colour("FFF1D2");
+        cam.orthographic=true;
+        cam.orthographicSize=.93f;
+        cam.transform.localRotation=Quaternion.Euler(16,0,0);
+        cam.transform.localPosition=Vector3.up*.493f+cam.transform.localRotation*Vector3.back*4;
+        cam.farClipPlane=7;
+        var active=RenderTexture.active;
+        var rt=RenderTexture.GetTemporary(3168,960,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+        cam.targetTexture=rt;
+        cam.Render();
+        RenderTexture.active=rt;
+        var tex=new Texture2D(rt.width,rt.height,TextureFormat.RGB24,false);
+        tex.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+        tex.Apply();
+        File.WriteAllBytes(Path.Combine(testDir,"Cast.png"),tex.EncodeToPNG());
+        cam.targetTexture=null;
+        RenderTexture.active=active;
+        RenderTexture.ReleaseTemporary(rt);
+        Destroy(tex);
+        Destroy(group.gameObject);
+    }
+
+    IEnumerator StudioTest()
+    {
+        PhotographCast();
+        Check(town.Miniatures && !town.Miniatures.activeSelf && tinyTown,"Overview is captured, street camera is clear");
+        Check(Visitor.meshes.Count==15,"Separate front and back poses");
+        for(int j=0;j<4;j++)
+        {
+            Check(friends[j].meshes.Count>=7,"Articulated "+Town.Names[j]);
+            if(j!=0)yield return Travel((Place)j);
+            yield return new WaitForSeconds(.42f);
+            var eyes=friends[j].PortraitPose.Find("Neck/Eyes");
+            if(eyes && eyes.localScale.y<.999f)yield return new WaitForSeconds(.2f);
+            yield return Shot("Street"+j);
+            yield return TouchPoint(mapButton.center);
+            Check(mode==ViewMode.Map,"Map from "+Town.Names[j]);
+            for(int i=0;i<6;i++)
+            {
+                Check(!Near(PinAt(i),ReturnPin,103),"Selectable pin "+i);
+                for(int k=0;k<i;k++)Check(!Near(PinAt(i),PinAt(k),115),"Separated pins "+k+" and "+i);
+            }
+            yield return Shot("Plan"+j);
+        }
+        yield return TouchPoint(Destination(0));
+        Check(InGarden,"Reach garden");
+        yield return Shot("Garden");
+        yield return TouchPoint(mapButton.center);
+        yield return TouchPoint(Destination(1));
+        yield return Shot("Nani");
+        yield return TouchPoint(Door(SupperView.Kitchen));
+        Check(AtNanis && town.Cutaway(SupperView.Kitchen),"Nani's doorway and kitchen");
+        yield return Shot("Kitchen");
+    }
+
     IEnumerator SmokeTest()
     {
         yield return new WaitForSeconds(.7f);
         var flags=System.Environment.GetCommandLineArgs();
 #if UNITY_STANDALONE_WIN
+        if(System.Array.IndexOf(flags,"-tryStudio")>=0)
+        {
+            yield return StudioTest();
+            Debug.Log("MAYAPUR TEST "+(failed?"FAILED":"PASSED")+" checks="+checks);
+            Application.Quit(failed?1:0);
+            yield break;
+        }
         if(System.Array.IndexOf(flags,"-filmLilies")>=0)
         {
             yield return FilmLilies();

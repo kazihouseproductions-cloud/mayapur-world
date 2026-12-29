@@ -22,7 +22,12 @@ public partial class AfterTheRain
 
     static void Text(Rect rect,string line,GUIStyle style,Color color)
     {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // The Android IMGUI path already converts the text colour for display.
+        style.normal.textColor=color;
+#else
         style.normal.textColor=color.gamma;
+#endif
         GUI.Label(rect,line,style);
     }
 
@@ -168,12 +173,8 @@ public partial class AfterTheRain
     {
         string sentence=Hint();
         bool brief=mode==ViewMode.Play && !bagOpen && !InGarden && !AtNanis && messageTime<=0 && clock>hintUntil;
-        int who=mode==ViewMode.Map ? (int)state.Next :
-            messageTime>0 ? speakerId : AtNanis?Nani:InGarden || bagOpen ? Chiku : (int)Here;
-        bool supperMap=mode==ViewMode.Map && SupperStop>=0;
-        if(supperMap)who=SupperStop==0?Chiku:Nani;
-        string name=supperMap?"Supper for four":mode==ViewMode.Map ? Town.Names[who] :
-            bagOpen?"Supper for four":DistrictName();
+        int who=messageTime>0 ? speakerId : AtNanis?Nani:InGarden || bagOpen ? Chiku : (int)Here;
+        string name=bagOpen?"Supper for four":DistrictName();
         float w=Mathf.Min(1035,Mathf.Max(365,hintStyle.CalcSize(new GUIContent(sentence)).x+135));
         guidance=new Rect(32,29,brief?94:w,94);
         Panel(guidance,Cream);
@@ -259,7 +260,15 @@ public partial class AfterTheRain
         top.x=Mathf.Clamp(top.x,Stage.W*(1-liftScale),0);
         top.y=Mathf.Clamp(top.y,Stage.H*(1-liftScale),0);
         GUI.color=new Color(1,1,1,reveal);
-        GUI.DrawTexture(new Rect(top.x,top.y,Stage.W*liftScale,Stage.H*liftScale),townMap);
+        var sheet=new Rect(top.x,top.y,Stage.W*liftScale,Stage.H*liftScale);
+        GUI.DrawTexture(sheet,townMap);
+        if(mapShade)
+        {
+            Rect shadow=sheet;
+            shadow.position+=new Vector2(4,5)*liftScale;
+            GUI.DrawTexture(shadow,mapShade);
+        }
+        if(tinyTown)GUI.DrawTexture(sheet,tinyTown);
         float markers=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.74f,1,f));
         if(markers>0)
         {
@@ -268,8 +277,7 @@ public partial class AfterTheRain
             {
                 Vector2 pos=top+PinAt(i)*liftScale;
                 bool next=SupperStop<0 && i==(int)state.Next;
-                if(next) Ring(pos,117,Cream,3);
-                Portrait(pos,i,92,next?Gold:Cream);
+                Cartouche(pos,i,next);
             }
         }
         GUI.color=old;
@@ -323,7 +331,7 @@ public partial class AfterTheRain
             }
             if(mode==ViewMode.Map && mapWeight>.95f)
             {
-                Guide();
+                MapGuide();
                 CloseIcon();
                 CloudIcon(extraButton);
                 SupperHud();
@@ -350,7 +358,10 @@ public partial class AfterTheRain
             var colour=GUI.color;
             float f=TravelAmount;
             GUI.color=new Color(1,1,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.09f,.38f,f)));
-            Portrait(VisitorPoint(),Player,Mathf.Lerp(49,86,f)+30*f*(1-f),Forest);
+            var here=Vector2.Lerp(VisitorPoint(),ReturnPin,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.77f,1,f)));
+            float width=Mathf.Lerp(49,88,f)+30*f*(1-f);
+            Dot(here,width+6,Cream);
+            Portrait(here,Player,width,Forest);
             GUI.color=colour;
             GUI.matrix=old;
         }

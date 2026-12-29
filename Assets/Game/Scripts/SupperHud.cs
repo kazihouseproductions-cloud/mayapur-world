@@ -36,20 +36,7 @@ public partial class AfterTheRain
     readonly Rect returnPot=new(1242,226,380,70);
     static readonly string[] Kitchens={"Chiku’s pot","Sheela’s pot","Baagh’s pot","Nani’s pot"};
     Rect Shortcut(int n)=>new(1242+n*195,141,185,72);
-    Vector2 Destination(int n)
-    {
-        Vector2 origin=Town.Map(n==0?Farm:Town.Homes[Kitchen].center);
-        for(int k=0;k<9;k++)
-        {
-            Vector2 p=origin;
-            if(k>0)p+=new Vector2(Mathf.Sin(k* Mathf.PI/4),Mathf.Cos(k* Mathf.PI/4))*115;
-            if(Near(p,MapPosition,102))continue;
-            bool taken=false;
-            for(int i=0;i<4;i++) if(Near(p,PinAt(i),111))taken=true;
-            if(!taken)return p;
-        }
-        return origin;
-    }
+    Vector2 Destination(int n)=>PinAt(n+4);
     void GoForSupper(int n)
     {
         bagOpen=false;
@@ -125,14 +112,7 @@ public partial class AfterTheRain
         {
             for(int i=0;i<2;i++)
             {
-                var pos=Destination(i);
-                Dot(pos+new Vector2(0,4),103,new Color(.2f,.12f,.04f,.22f));
-                if(i==SupperStop)Ring(pos,121,Gold,7);
-                Dot(pos,103,Cream);
-                StopPicture(pos-Vector2.up*10,i,82);
-                var label=new Rect(pos.x-48,pos.y+20,96,32);
-                Fill(label,Cream,16);
-                Text(label,i==0?"Farm":"Nani’s",bagSmall,Ink);
+                Cartouche(Destination(i),i+4,i==SupperStop);
             }
             return;
         }
