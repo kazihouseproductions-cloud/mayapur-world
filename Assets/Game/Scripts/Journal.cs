@@ -133,6 +133,12 @@ public partial class AfterTheRain
         if(Vector2.Distance(Town.Starts[(int)Here],state.feet)>790)return "Explore on foot or tap the map to visit a friend.";
         if(Here==Place.Lane)
         {
+            if(AtWater && !Race.Active)
+            {
+                if(Lilies.Showing)return Lilies.Reply?"Sheela’s turn!":"Tap another flower.";
+                if(state.lilies!="")return "Tap Sheela to see your trick again!";
+                if(state.boatsSailed==0)return "What’s splashing? Tap a flower!";
+            }
             if(state.guest) return "Everyone came to tea! Race a boat?";
             if(state.boatsSailed==0) return "Pick a paper boat. Let’s race!";
             if(state.Next==Place.Forest) return "Look for Chiku across the bamboo bridge.";
@@ -199,6 +205,7 @@ public partial class AfterTheRain
             Line(dot+new Vector2(5,-1)*a,dot+new Vector2(0,4)*a,3*a,Ink);
         }
         RaceHints();
+        LilyHints();
         if(Here==Place.Forest)
         {
             for(int i=0;i<3;i++)
@@ -218,7 +225,7 @@ public partial class AfterTheRain
             if(state.HasGift || state.brought && state.seated && !state.guest) Beacon(Project(Table,74));
             else if(state.brought && !state.seated) Beacon(Project(Pillow,14));
         }
-        if(!InGarden && Here==Place.Lane && state.boatsSailed==0) Beacon(Project(props.BoatPoint(0),32));
+
         bool next=Here!=state.Next && (!state.guest || state.HasGift || !state.printed) && (Here!=Place.Lane || state.boatsSailed>0);
         if(next || highlight>clock)
         {

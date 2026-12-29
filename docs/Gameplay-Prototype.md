@@ -4,6 +4,14 @@
 
 The visiting friend follows a trail from the puddle by Sheela’s house to a tea party. A child can play in the puddle for as long as they want. When they bring something to tea, it changes who gets to join in.
 
+## Teach Sheela a trick
+
+**Teach Sheela a trick.** In the lane, tap any three flowers on the water. The fish jumps first and Sheela’s boat copies the order. Tap one flower three times and watch who joins. When the boat lands, tap Kumira’s portrait beside your pattern. Look above the tea table. Tap the garland, then use the map to return to Sheela. The curved arrow plays your last complete pattern again. A new sequence can interrupt her reply.
+
+[Product study and family trial](Product-Study.md) · [35 video notes with timecodes](Playlist-Notes.md)
+
+The pattern is independent of Baagh’s pot and the supper. The third tap saves all three picks. Two new picks leave the earlier complete pattern intact. Going to the garden ends the temporary performance. Map and menu pauses preserve the current turn.
+
 ## Supper for four
 
 Chiku is inviting Nani and two friends to supper. Children can garden before meeting him. The game counts ingredients and meals they already have. The last plate brings all four guests to the table.
@@ -85,6 +93,10 @@ Open `Assets/Game/After the Rain.unity` and press Play. The bootstrap objects lo
 | World/Mayapur.bytes and Scripts/Town.cs | Street, interiors, palace gate, trees, water and props. Reads the Blender export and coordinates cutaways, contact shadows, blocks, deck height and map destinations. |
 | Scripts/WalkingGrid.cs | Direct, sliding movement and tap routing around solid shapes. Checks the segment between cells before accepting a move. |
 | Scripts/ExploreCamera.cs | Follow framing, ground projection and reversible zoom. |
+| Scripts/LilyGame.cs | Three positions, queued jumps, repeated taps, replay, timing and return to idle. The only persistent value is Outing.lilies, an order such as 021. |
+| Scripts/LilyPond.cs | Three-dimensional flowers, fish, boat, drops and garden garland. |
+| Scripts/LilyPlay.cs | Tap areas, invitation to tea, turn indicators, sound cues and saving. |
+| Scripts/LilyPlaythrough.cs | Repeatable input and state checks, including 27 orders, resume and reduced motion. |
 | Scripts/PaperRace.cs and Scripts/RiverPlay.cs | Two boats, their starting places, the splash, the winner and race feedback. |
 | Scripts/Activities.cs | Tap areas, approach points, friend responses, paper boat selection, placing the cushion and Baagh joining tea. |
 | Scripts/FriendModel.cs | Reads model meshes, anchors feet to the town and moves the limb and tail pivots. |
@@ -127,7 +139,7 @@ blender -b "path/to/Mayapur-friends.blend" -P Tools/export_friends.py -- Assets/
 blender --factory-startup -b "path/to/Mayapur-friends.blend" -P Tools/build_town.py -- Assets/Game/World
 ```
 
-For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Use `-walkTown` on a separate clean run for continuous walking, indoor cutaways, raised deck, pier and ground projection checks. Use `-checkSupper` on a separate run to verify the earlier scene. Run `-tryBoats -tryGarden -tryDinner` for the race and quick gardening route, and run `-tryReturn` separately for replay and navigation. Use `-checkKitchen` for the integrated supper route and `-resumeKitchen` immediately afterwards to check a fresh process. Each clean run resets the automated save. Run each resume check directly after its matching story. Keep the player window visible for graphics checks.
+For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Use `-walkTown` on a separate clean run for continuous walking, indoor cutaways, raised deck, pier and ground projection checks. Use `-checkSupper` on a separate run to verify the earlier scene. Run `-tryBoats -tryGarden -tryDinner` for the race and quick gardening route, and run `-tryReturn` separately for replay and navigation. Use `-checkKitchen` for the integrated supper route and `-resumeKitchen` immediately afterwards to check a fresh process. Each clean run resets the automated save. Run each resume check directly after its matching story. Run `-tryLilies` and then `-resumeLilies` for the river. For the silent clip, use a separate folder with `-mayapurTest` and `-filmLilies`. It writes 540 numbered JPEG frames at 30 frames per simulated second. Keep the player window visible for graphics checks.
 
 ```powershell
 Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayapurTest "C:\Temp\RainQA" -logFile "C:\Temp\rain-first.log"' -Wait
@@ -145,10 +157,12 @@ Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayap
 | One story and free play | The test tries an empty pot, changes from fireflies to leaves, paints a blue leaf pot, tries the cushion early, sets down the gift, makes a place and brings Baagh to tea. It checks that the boats remain playable. |
 | Persistent choices | A second process reloads tea with the original guest and pot. A coral flower pot replaces the first gift only after delivery. |
 
-The Windows build passed **328 automated checks** across eight runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
+The Windows build passed **383 automated checks** across ten runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
 
 | Windows route | Passed |
 | --- | ---: |
+| Flower route, invitation and 27 combinations | 50 |
+| Return to the river, reduced motion and garden memory | 5 |
 | Completed save, new invitation and forgotten pot | 16 |
 | Race, quick gardening and family supper | 47 |
 | Kitchen rules and farm-to-table playthrough | 113 |
@@ -164,11 +178,15 @@ See [five rounds of playtesting](Playtest-Review.md) for the original problems, 
 
 The Android build targets arm64-v8a, Android 8 or later, with the application ID `com.ogopogostudios.mayapurworld.gameplay`. It updates the previous gameplay APK when signed with the same key. The earlier greybox app can stay installed independently. The Android player uses a single-sample target. In the earlier town build, touch input on an Android 16 emulator at 1280 × 720 opened the blue house, climbed the staircase and returned to the ground floor. Dragging and tapping an empty area on the overview left the map unchanged. Chiku’s portrait opened Mayabon. Tapping the leaf walked the visitor across the bamboo bridge and triggered Chiku’s response. This check used a virtual device.
 
-The revised APK passed signature verification and installed on an Android 16 emulator at 1280 × 720. Using touch input, I started a race, splashed the water and opened the backpack. I tapped the carrot to reach Chiku, chose four plots in quick succession, watered one and saw him help with the others. I picked from both trees and harvested the carrots. Tapping Nani’s portrait took me to her house. I opened the door, cooked four servings together, picked them up and served three. I force-stopped the app. A cold launch restored the three full plates and the meal in the backpack. The fourth tap seated all four guests.
+The previous supper APK passed signature verification and installed on an Android 16 emulator at 1280 × 720. Using touch input, I started a race, splashed the water and opened the backpack. I tapped the carrot to reach Chiku, chose four plots in quick succession, watered one and saw him help with the others. I picked from both trees and harvested the carrots. Tapping Nani’s portrait took me to her house. I opened the door, cooked four servings together, picked them up and served three. I force-stopped the app. A cold launch restored the three full plates and the meal in the backpack. The fourth tap seated all four guests.
 
 The emulator log reported a missing Google Play AssetPackManager class at startup. All assets are included in the APK and the tested interactions ran locally. A future Play Asset Delivery build would need its own integration and test.
 
+The river APK passed v2 signature verification. On a 1280 × 720 Android 16 emulator I played pink, purple, yellow, saw the same order at tea and returned via the map. Three yellow taps produced the extra fish. I started a race, force-stopped the app and saw three yellow icons on relaunch. A rapid purple, pink, yellow sequence and a triple pink sequence worked after the scene had settled. The initial instantaneous tap burst had no visible effect. The Play Asset Delivery startup message still appears. Repeat on a physical device before drawing performance conclusions.
+
 ### What remains for playtesting
+
+- Use the short trial in the [product study](Product-Study.md). Separate spontaneous changes from choosing the replay button.
 
 - Ask a child to choose a shape without naming the target. Observe whether the markers communicate where to tap.
 - Watch whether the child recognizes their decoration at tea and finds the empty place.

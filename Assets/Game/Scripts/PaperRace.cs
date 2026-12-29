@@ -4,7 +4,7 @@ using UnityEngine;
 // leaves the boats available to pick again without changing either quest.
 public sealed class PaperRace
 {
-    static readonly float[] Berths={495,759,1133};
+    static readonly float[] Berths={410,730,1050};
     public const float Start=430, Finish=1295, LaunchTime=.8f;
     public int PlayerBoat {get;private set;}=-1;
     public int Rival => (PlayerBoat+1)%3;

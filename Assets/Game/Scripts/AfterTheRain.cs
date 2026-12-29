@@ -84,7 +84,8 @@ public sealed partial class AfterTheRain : MonoBehaviour
             key=SaveKey+".automated";
             testDir=args[i+1];
             Directory.CreateDirectory(testDir);
-            if(System.Array.IndexOf(args,"-resumeRain")<0 && System.Array.IndexOf(args,"-resumeKitchen")<0) PlayerPrefs.DeleteKey(key);
+            if(System.Array.IndexOf(args,"-resumeRain")<0 && System.Array.IndexOf(args,"-resumeKitchen")<0 &&
+                System.Array.IndexOf(args,"-resumeLilies")<0)PlayerPrefs.DeleteKey(key);
         }
         state=Outing.Load(key);
         view.orthographic=true;
@@ -196,6 +197,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         town.Upper=state.upstairs;
         CancelWalk();
         Race.Reset();
+        ResetLilies();
         raceView=0;
         props.Float(state.lessMotion?0:clock,0);
         if(!keep)state.feet=stop??Town.Starts[(int)destination];
@@ -242,7 +244,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
             }
             Drive(new Vector2(direction.x,-direction.y));
         }
-        Tick(Mathf.Min(.05f,Time.unscaledDeltaTime));
+        Tick(testing && Time.captureFramerate>0 ? Time.captureDeltaTime : Mathf.Min(.05f,Time.unscaledDeltaTime));
     }
 
     void Tick(float dt)
@@ -276,6 +278,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
             if(!state.lessMotion)ride+=rideSpeed*dt;
             town.TurnWheel(ride);
             RaceTick(dt);
+            LilyTick(dt);
             props.Float(state.lessMotion?0:clock,dt);
             props.Brush(state.lessMotion?0:clock,Here==Place.Yard?Mathf.Sin(burstTime*12)*burstTime:0,friends[Baagh]);
             TeaAnimation(dt);

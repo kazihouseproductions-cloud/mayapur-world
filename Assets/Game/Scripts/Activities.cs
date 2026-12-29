@@ -71,6 +71,7 @@ public partial class AfterTheRain
             }
             if(town.Upper) {WalkTo(Unproject(p));return;}
         }
+        if(room<0 && TryLily(p))return;
         if(room<0 && TapRiver(p))return;
         if(room<0 && Near(p,Project(Town.Wheel,244),204*Stage.W/span))
         {
@@ -177,7 +178,7 @@ public partial class AfterTheRain
     {
         switch(friend)
         {
-            case Sheela: return state.boatsSailed==0?"Tap a boat. I'll cheer!":"Remember our race? Let's go again!";
+            case Sheela: return state.boatsSailed==0?"What made that splash? Tap a flower!":"Remember our race? Let's go again!";
             case Chiku: return state.pattern<0?"Look for a glow by the big tree.":"You found a "+state.Motif+". Shall we try another?";
             case Baagh:
                 if(state.guest && state.servedPattern==state.pattern)

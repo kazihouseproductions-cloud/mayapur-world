@@ -13,6 +13,7 @@ public sealed class Outing
     public int pattern = -1, paint = -1, servedPattern = -1, servedPaint = -1;
     public bool printed, brought, seated, guest, quiet, lessMotion;
     public int boatsSailed;
+    public string lilies=""; // Last complete three-flower trick, in tap order.
     public Vector2 feet;
     public bool positioned, upstairs;
     public int townPlan;
@@ -64,6 +65,7 @@ public sealed class Outing
                 if(o.supper==null || !o.supper.CompleteSave)o.supper=new SupperState();
                 // In the original save a lit stove held exactly one serving.
                 if(o.supper.servings?.Length!=4)o.supper.servings=new int[4];
+                if(!LilyGame.Valid(o.lilies))o.lilies="";
                 return o;
             }
         }

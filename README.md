@@ -2,6 +2,10 @@
 
 Open this project with **Unity 6000.5.7f1**. Select **Assets/Game/After the Rain.unity**, press Play and click the Game view. The continuous 3D neighbourhood loads when play begins.
 
+**Teach Sheela a trick.** In the lane, tap any three flowers on the water. The fish jumps first and Sheela’s boat copies the order. Tap one flower three times and watch who joins. When the boat lands, tap Kumira’s portrait beside your pattern. Look above the tea table. Tap the garland, then use the map to return to Sheela. The curved arrow plays your last complete pattern again. A new sequence can interrupt her reply.
+
+[Product study and family trial](docs/Product-Study.md) · [35 video notes with timecodes](docs/Playlist-Notes.md)
+
 **Race Sheela** by tapping a paper boat in the lane. Tap the water during the race to send a wave behind your boat. Let her win a round, or try a different boat.
 
 **Supper for four** opens from the yellow backpack. Choose the carrot marked **Farm** and tap Chiku between the trees. Tap the seed crate, choose four patches, collect water from the well and water one seed. Chiku helps with the rest. Pick from both trees and harvest the four orange carrots. Choose **Nani’s** and tap the green house door. Tap the stove to cook, then again when the lid lifts. Tap the table four times. Serve seconds by tapping a seated friend with an extra meal. To replay, choose **Cook supper again** in the backpack.
@@ -12,7 +16,7 @@ Tap to walk or interact. Drag anywhere for the joystick or use WASD or the arrow
 
 [Playthrough, build instructions and test plan](docs/Gameplay-Prototype.md) · [Five playtest passes](docs/Playtest-Review.md) · [Artwork and scale sources](docs/Art-Sources.md)
 
-The farm, suppers, paper boats and tea party share one 3D town and save. The earlier greybox scene is still available separately and keeps its own progress.
+The river trick, farm, suppers, paper boats and tea party share one 3D town and save. The earlier greybox scene is still available separately and keeps its own progress.
 
 ## Earlier interaction prototype
 

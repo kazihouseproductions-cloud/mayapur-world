@@ -3,7 +3,7 @@ using UnityEngine;
 
 // The art studies used separate scales. Each prop set has a single transform
 // that places its authored local coordinates in our continuous town.
-public sealed class RainProps
+public sealed partial class RainProps
 {
     public static readonly string[] Colours = { "F6AB36","299EAB","EB6356" };
     public static readonly Vector2[] Bowls = {new(715,785),new(820,796),new(925,790)};
@@ -72,6 +72,7 @@ public sealed class RainProps
         yard.position=Town.XYZ(Town.Workshop,1.7f)-Stage.Ground(new(862,724))*.34f;
         tea.localScale=Vector3.one*.46f;
         tea.position=Town.XYZ(Town.Table,1.7f)-Stage.Ground(new(843,679))*.46f;
+        BuildPond();
         Float(0,0);
     }
 
@@ -153,6 +154,7 @@ public sealed class RainProps
 
     public void Show(Outing state)
     {
+        MatchFlowers(state.lilies);
         gift.gameObject.SetActive(state.brought);
         if(state.brought)
         {

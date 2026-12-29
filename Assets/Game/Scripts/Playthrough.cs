@@ -44,13 +44,58 @@ public partial class AfterTheRain
         Check(mode==ViewMode.Play && Here==target,"Entered "+target);
     }
 
+#if UNITY_STANDALONE_WIN
+    // Repeatable, silent playtest footage. Only runs with -mayapurTest <folder>
+    // and -filmLilies. The taps go through the live game, including travel and HUD.
+    IEnumerator FilmLilies()
+    {
+        const int fps=30;
+        Time.captureFramerate=fps;
+        var end=new WaitForEndOfFrame();
+        var frame=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+        for(int n=0;n<fps*18;n++)
+        {
+            switch(n)
+            {
+                case 24: Tap(FlowerPoint(0));break;
+                case 53: Tap(FlowerPoint(2));break;
+                case 79: Tap(FlowerPoint(1));break;
+                case 208: Tap(TeaInvite.center);break;
+                case 243: Tap(ScreenAt(RainProps.Garland,132));break;
+                case 284: Tap(mapButton.center);break;
+                case 332: Tap(PinAt((int)Place.Lane));break;
+                case 371: case 388: case 403: Tap(FlowerPoint(1));break;
+            }
+            yield return end;
+            frame.ReadPixels(new Rect(0,0,frame.width,frame.height),0,0,false);
+            File.WriteAllBytes(Path.Combine(testDir,n.ToString("D4")+".jpg"),frame.EncodeToJPG(96));
+            if(n==211)Check(ByGarland && state.lilies=="021","Film follows the mixed pattern to the garden");
+        }
+        Destroy(frame);
+        Time.captureFramerate=0;
+        Check(AtWater && state.lilies=="111" && Lilies.Family,"Movie ends on a triple flip");
+        Debug.Log("MAYAPUR FILM "+(failed?"FAILED":"READY"));
+        Application.Quit(failed?1:0);
+    }
+#endif
+
     IEnumerator SmokeTest()
     {
         yield return new WaitForSeconds(.7f);
         var flags=System.Environment.GetCommandLineArgs();
-        if(System.Array.IndexOf(flags,"-tryGarden")>=0 || System.Array.IndexOf(flags,"-tryBoats")>=0 ||
+#if UNITY_STANDALONE_WIN
+        if(System.Array.IndexOf(flags,"-filmLilies")>=0)
+        {
+            yield return FilmLilies();
+            yield break;
+        }
+#endif
+        if(System.Array.IndexOf(flags,"-resumeLilies")>=0 ||
+            System.Array.IndexOf(flags,"-tryLilies")>=0 || System.Array.IndexOf(flags,"-tryGarden")>=0 || System.Array.IndexOf(flags,"-tryBoats")>=0 ||
             System.Array.IndexOf(flags,"-tryDinner")>=0 || System.Array.IndexOf(flags,"-tryReturn")>=0)
         {
+            if(System.Array.IndexOf(flags,"-resumeLilies")>=0)yield return ResumeLilies();
+            if(System.Array.IndexOf(flags,"-tryLilies")>=0)yield return TryLilies();
             if(System.Array.IndexOf(flags,"-tryBoats")>=0)yield return TryBoats();
             if(System.Array.IndexOf(flags,"-tryGarden")>=0)yield return TryGarden();
             if(System.Array.IndexOf(flags,"-tryDinner")>=0)yield return TryDinner();
