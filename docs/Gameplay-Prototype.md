@@ -157,13 +157,13 @@ Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayap
 | One story and free play | The test tries an empty pot, changes from fireflies to leaves, paints a blue leaf pot, tries the cushion early, sets down the gift, makes a place and brings Baagh to tea. It checks that the boats remain playable. |
 | Persistent choices | A second process reloads tea with the original guest and pot. A coral flower pot replaces the first gift only after delivery. |
 
-The Windows build passed **383 automated checks** across ten runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
+The Windows build passed **386 automated checks** across ten runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
 
 | Windows route | Passed |
 | --- | ---: |
 | Flower route, invitation and 27 combinations | 50 |
 | Return to the river, reduced motion and garden memory | 5 |
-| Completed save, new invitation and forgotten pot | 16 |
+| Return hint, riverbank, places at tea, invitation and pot | 19 |
 | Race, quick gardening and family supper | 47 |
 | Kitchen rules and farm-to-table playthrough | 113 |
 | Kitchen after reopening | 2 |
@@ -182,7 +182,7 @@ The previous supper APK passed signature verification and installed on an Androi
 
 The emulator log reported a missing Google Play AssetPackManager class at startup. All assets are included in the APK and the tested interactions ran locally. A future Play Asset Delivery build would need its own integration and test.
 
-The river APK passed v2 signature verification. On a 1280 × 720 Android 16 emulator I played pink, purple, yellow, saw the same order at tea and returned via the map. Three yellow taps produced the extra fish. I started a race, force-stopped the app and saw three yellow icons on relaunch. A rapid purple, pink, yellow sequence and a triple pink sequence worked after the scene had settled. The initial instantaneous tap burst had no visible effect. The Play Asset Delivery startup message still appears. Repeat on a physical device before drawing performance conclusions.
+The river APK passed v2 signature verification and an in-place install on the test emulator. Keep the original Android debug signer for updates to this test package. A rebuild using a different local Android home was rejected by the package manager. Signing the same APK with the prior development key resolved this without uninstalling. On a 1280 × 720 Android 16 emulator I played pink, purple, yellow, saw the same order at tea and returned via the map. Three yellow taps produced the extra fish. I started a race, force-stopped the app and saw three yellow icons on relaunch. Zero-duration simulated taps registered inconsistently, including after startup. Both a purple, pink, yellow sequence and three pink taps registered with 55 ms presses. On one timed run a tap near the invitation led toward the farm. The visible shortcut worked on a separate run, and using the map showed the correct three pink flowers. Check touch timing and target clarity on a phone. The Play Asset Delivery startup message still appears. Repeat on a physical device before drawing performance conclusions.
 
 ### What remains for playtesting
 

@@ -127,6 +127,14 @@ public partial class AfterTheRain
         state.boatsSailed=7;
         Food.served=4;
         Food.bag[2]=1;
+        Enter(Place.Lane);
+        messageTime=0;
+        Check(Hint().Contains("flower"),"Returning sailors can discover the flowers");
+        Check(Town.Neighbours[Sheela].y<RainProps.WaterY(Town.Neighbours[Sheela].x)-110,"Sheela stands clear of the water");
+        Enter(Place.Garden);
+        yield return new WaitForSeconds(.6f);
+        Check(Vector2.Distance(guest.Feet,state.feet)>125,"The visitor and Baagh have separate places at tea");
+        yield return Shot("00-return-tea");
         Enter(Place.Lane,false,Town.Homes[Kitchen].At(-142,71));
         yield return TouchPoint(bagButton.center);
         yield return Shot("01-invite");

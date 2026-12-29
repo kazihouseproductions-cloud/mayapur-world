@@ -7,6 +7,8 @@ public partial class AfterTheRain
     int speakerId;
     Vector2 burstAt, rippleAt;
     static readonly Vector2 Table=Town.Table, Pot=Town.Workshop, Pillow=Town.Tea(new(482,794));
+    // Leave the near side free for a visitor arriving from the map or table.
+    static readonly Vector2 BaaghAtTea=new(755,561);
     static Vector2 Bowl(int i)=>Town.Yard(RainProps.Bowls[i]);
     Vector2 Motif(int i)=>Project(Town.Marks[i],Town.MarkHeight[i]);
     Vector2 Boat(int i)=>Project(props.BoatPoint(i),13);
@@ -203,7 +205,7 @@ public partial class AfterTheRain
         {
             state.guest=true;
             guestTime=state.lessMotion?0:1.8f;
-            guest.Place(Town.Tea(guestTime>0?new(1360,448):new(609,681)),78);
+            guest.Place(Town.Tea(guestTime>0?new(1360,448):BaaghAtTea),78);
             Say(Baagh,"You saved me a place! And our "+Outing.Patterns[state.servedPattern]+" pot!");
             friends[Kumira].Greet();
             Celebrate(Table);
@@ -226,7 +228,7 @@ public partial class AfterTheRain
         if(guestTime<=0) return;
         guestTime=Mathf.Max(0,guestTime-dt);
         float t=Mathf.SmoothStep(0,1,1-guestTime/1.8f);
-        Vector2 p=Vector2.Lerp(new(1360,448),new(609,681),t);
+        Vector2 p=Vector2.Lerp(new(1360,448),BaaghAtTea,t);
         p.y-=95*Mathf.Sin(t*Mathf.PI)+Mathf.Abs(Mathf.Sin(t*Mathf.PI*6))*11;
         guest.Place(Town.Tea(p),78);
         if(guestTime==0) {

@@ -36,7 +36,7 @@ public sealed class LilyGame
         float arc=Flip?202:Mathf.Min(191,94+Mathf.Abs(b.x-a.x)*.16f);
         return Town.XYZ(Vector2.Lerp(a,b,t),44+4*t*(1-t)*arc);
     }
-    public Vector2 From=>Previous<0?Town.Neighbours[0]+new Vector2(0,34):Pad(Previous);
+    public Vector2 From=>Previous<0?Town.Neighbours[0]+new Vector2(0,Reply?42:115):Pad(Previous);
 
     public static bool Valid(string path)
     {

@@ -137,7 +137,7 @@ public partial class AfterTheRain
             {
                 if(Lilies.Showing)return Lilies.Reply?"Sheela’s turn!":"Tap another flower.";
                 if(state.lilies!="")return "Tap Sheela to see your trick again!";
-                if(state.boatsSailed==0)return "What’s splashing? Tap a flower!";
+                return "What’s splashing? Tap a flower!";
             }
             if(state.guest) return "Everyone came to tea! Race a boat?";
             if(state.boatsSailed==0) return "Pick a paper boat. Let’s race!";

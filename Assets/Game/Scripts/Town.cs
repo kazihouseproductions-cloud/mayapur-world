@@ -16,7 +16,7 @@ public sealed class Town
     public static readonly Vector2[] Marks = {Woods+new Vector2(-606,800), Woods+new Vector2(-1115,798), Woods+new Vector2(-820,791)};
     public static readonly float[] MarkHeight = {288,43,99};
     public static readonly string[] Names = {"After the Rain","Mayabon","Baagh's Art House","Kumira's garden"};
-    public static readonly Vector2[] Neighbours = {new(803,1555),Woods+new Vector2(-501,856),Art+new Vector2(516,3313),Court+new Vector2(-696,2507)};
+    public static readonly Vector2[] Neighbours = {new(803,1462),Woods+new Vector2(-501,856),Art+new Vector2(516,3313),Court+new Vector2(-696,2507)};
     public static readonly Vector2[] Pins = {new(990,184),new(524,169),new(1190,495),new(421,436)};
     public static readonly Vector2 Workshop=Art+new Vector2(575,3310), Table=Court+new Vector2(-805,2470);
     public static readonly Vector2[] Crossings={Plan(699,334),Plan(1238,334),Plan(938,537),Plan(1164,719)};

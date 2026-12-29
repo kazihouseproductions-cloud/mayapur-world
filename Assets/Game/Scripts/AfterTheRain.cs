@@ -205,7 +205,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         state.place=Town.NearPlace(state.feet);
         state.positioned=true;
         for(int i=0;i<4;i++)friends[i].Place(Town.Neighbours[i],78);
-        if(state.guest)guest.Place(Town.Tea(new(609,681)),78);else guest.Hide();
+        if(state.guest)guest.Place(Town.Tea(BaaghAtTea),78);else guest.Hide();
         seatTime=guestTime=0;
         props.Show(state);
         PlaceVisitor(state.feet);
