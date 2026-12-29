@@ -15,7 +15,7 @@ public static class GameplayBuild
     const string Earlier="Assets/InteractionPrototype/Interaction Prototype.unity";
     static readonly string[] scenes={Scene, Earlier};
     static string Output => Environment.GetEnvironmentVariable("MAYAPUR_OUTPUT") ??
-        Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","3D Playtest"));
+        Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","Mayabon Playtest"));
 
     public static void Prepare()
     {
@@ -32,6 +32,7 @@ public static class GameplayBuild
         controller.surface=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Stage.shader");
         controller.footprint=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Footprint.shader");
         controller.townMap=Plate("town");
+        controller.woodland=Plate("forest");
         controller.scenery=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/World/Mayapur.bytes");
         controller.figures=new[]{"Sheela","Chiku","Baagh","Kumira","Visitor","VisitorFront"}
             .Select(n=>AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Actors/"+n+".bytes")).ToArray();
@@ -64,7 +65,7 @@ public static class GameplayBuild
         importer.npotScale=TextureImporterNPOTScale.None;
         importer.maxTextureSize=2048;
         importer.wrapMode=TextureWrapMode.Clamp;
-        importer.mipmapEnabled=false;
+        importer.mipmapEnabled=name=="forest";
         importer.textureCompression=TextureImporterCompression.Uncompressed;
         importer.alphaSource=TextureImporterAlphaSource.None;
         importer.isReadable=false;

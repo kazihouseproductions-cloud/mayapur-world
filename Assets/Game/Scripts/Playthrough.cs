@@ -40,7 +40,7 @@ public partial class AfterTheRain
     IEnumerator Travel(Place target)
     {
         if(mode==ViewMode.Play) yield return TouchPoint(mapButton.center);
-        yield return TouchPoint(Town.Pins[(int)target]);
+        yield return TouchPoint(PinAt((int)target));
         Check(mode==ViewMode.Play && Here==target,"Entered "+target);
     }
 
@@ -122,7 +122,7 @@ public partial class AfterTheRain
             Check(mode==ViewMode.Play && state.feet==before,"Zooming back in keeps position");
             Zoom(1);
             yield return WaitForTrip();
-            yield return TouchPoint(Town.Pins[(int)Place.Forest]);
+            yield return TouchPoint(PinAt((int)Place.Forest));
             Check(mode==ViewMode.Play && Here==Place.Forest && !walking,"Portrait jumps directly to the chosen location");
             Enter(Place.Lane);
             Zoom(1);
@@ -177,37 +177,123 @@ public partial class AfterTheRain
 
     IEnumerator WalkTown()
     {
+        // The same projection, routing and movement used in play. Additional
+        // substeps speed up long trips without skipping any collision checks.
+        var f=Town.Woods;
         var legs=new[]{Town.Homes[1].center,Town.Homes[0].center,new Vector2(507,538),
-            new Vector2(-960,1508),new Vector2(-850,1180),new Vector2(-781,825),
-            new Vector2(-1200,579),new Vector2(-954,1544),new Vector2(-576,2118),
-            new Vector2(-911,2525),Town.Homes[2].center,new Vector2(626,3388),
-            new Vector2(1063,3818),Town.Starts[0]};
+            Town.Crossings[0],Town.Table+new Vector2(-101,55),
+            f+new Vector2(-960,1508),f+new Vector2(-850,1180),f+new Vector2(-781,825),
+            f+new Vector2(-1200,579),Town.Wheel+new Vector2(0,126),Town.Crossings[2],
+            Town.Homes[2].center,Town.Starts[2],Town.Crossings[3],Town.Plan(983,824),
+            Town.School,Town.StageDoor,Town.Plan(1390,371),Town.Crossings[1],Town.Starts[0]};
         int i=0;
         foreach(var leg in legs)
         {
             WalkTo(leg);
-            Check(walking,"Found route to "+leg);
+            Check(walking,"Found route to "+leg+" from "+state.feet);
             while(walking)
             {
-                if(!town.CanStand(state.feet)) {Check(false,"Clipped geometry "+state.feet);CancelWalk();break;}
-                for(int j=0;j<3 && walking;j++)Advance(.039f);
+                for(int j=0;j<14 && walking;j++)
+                {
+                    Advance(.023f);
+                    if(!town.CanStand(state.feet)) {Check(false,"Clipped geometry "+state.feet);CancelWalk();break;}
+                }
                 yield return null;
             }
-            yield return new WaitForSeconds(.62f);
-            Check(Vector2.Distance(state.feet,leg)<4,"Walked to "+leg+" via "+Here);
+            yield return new WaitForSeconds(.7f);
+            Check(Vector2.Distance(state.feet,leg)<5,"Walked to "+leg+" via "+Here+" at "+state.feet);
             int room=Town.Inside(leg);
             if(room>=0)Check(town.Cutaway(room),"Room "+room+" visible");
             if(Town.OnBridge(leg))Check(Visitor.root.position.y>20,"Raised bamboo deck");
+            if(System.Array.IndexOf(Town.Crossings,leg)>=0)Check(Visitor.root.position.y>=9,"Canal deck supports the visitor");
             yield return Shot("walk-"+(++i).ToString("00"));
+            if(i==10)
+            {
+                yield return TouchPoint(Project(Town.Wheel,244));
+                Check(rideSpeed>10,"Mela wheel responds");
+            }
         }
-        Check(!town.CanStand(new(-746,1180)) && !town.CanStand(new(457,3727)),"Water and bank boundaries");
+        Check(!town.CanStand(f+new Vector2(-746,1180)) && !town.CanStand(Town.Plan(457,828)),"Water and bank boundaries");
         yield return TouchPoint(Door(1));
         Check(town.Cutaway(1),"Tapped the lavender house");
+        bool halfway=false;
+        Tap(StairPoint(.45f));
+        float until=clock+8;
+        while(walking && clock<until)
+        {
+            if(Visitor.root.position.y>35 && Visitor.root.position.y<93 && !halfway)
+            {
+                halfway=true;yield return Shot("climb");
+            }
+            yield return null;
+        }
+        yield return WaitForTrip();
+        Check(halfway && state.upstairs && town.UpperVisible && Visitor.root.position.y>130,"Continuous climb via steps at "+state.feet);
+        yield return Shot("landing");
+        WalkTo(Town.Homes[1].At(20,21));yield return WaitForTrip();
+        Check(town.Upper && Vector2.Distance(state.feet,Town.Homes[1].At(20,21))<4,"Walk across upper room");
+        yield return Shot("upstairs");
+        Save();
+        Check(Outing.Load(key).upstairs,"Storey saved");
+        var upperPoint=state.feet;
+        Zoom(1);yield return WaitForTrip();Zoom(-1);yield return WaitForTrip();
+        Check(state.upstairs && town.UpperVisible && upperPoint==state.feet,"Upstairs survives zoom");
+        yield return TouchPoint(StairPoint(.8f));
+        Check(!town.Upper && !town.UpperVisible && Town.Inside(state.feet)==1 && Visitor.root.position.y<9,"Back downstairs at "+state.feet);
+        // Walk up manually and reverse before the landing, without a tap target.
+        for(int j=0;j<12;j++)Move(-Town.Homes[1].front*8);
+        Check(!town.Upper && Visitor.root.position.y>45 && Visitor.root.position.y<100,"Manual half flight");
+        for(int j=0;j<12;j++)Move(Town.Homes[1].front*8);
+        Check(!town.Upper && Visitor.root.position.y<9,"Manual stair reversal");
+        yield return WaitForTrip();
         yield return TouchPoint(Project(Town.Homes[1].door));
         Check(!town.Cutaway(1),"Left via doorstep");
         yield return TouchPoint(Project(new Vector2(751,1699)));
         Check(Vector2.Distance(state.feet,new(751,1699))<4,"Ground taps use the moving camera");
         yield return Travel(Place.Lane);
         Check(state.feet==Town.Starts[0],"A portrait works in the visitor's own district");
+        // Turned projections retain the same world position.
+        foreach(var pt in new[]{Town.Woods+new Vector2(-720,420),new Vector2(506,666),Town.Starts[2]})
+        {
+            WalkTo(pt);
+            Check(walking,"Camera route "+pt);
+            while(walking){for(int j=0;j<24 && walking;j++) Advance(.032f);yield return null;}
+            yield return new WaitForSeconds(.93f);
+            Check(Vector2.Distance(Unproject(Project(state.feet)),state.feet)<.5f,"Projection on rotated ground");
+            if(pt==Town.Starts[2])Check(headingAngle<-12,"Side view of the art house");
+            else if(pt.x<0)Check(tilt<25,"Passing under the canopy");
+            else Check(tilt>40,"Lifting behind the round house");
+            yield return Shot(pt.x<0?"behind-tree":pt.x<1000?"behind-house":"yard");
+        }
+        bool tookBridge=false;
+        foreach(var stop in new[]{Town.Wheel+new Vector2(0,126),Town.Starts[0]})
+        {
+            WalkTo(stop);
+            while(walking)
+            {
+                for(int j=0;j<18 && walking;j++)
+                {
+                    Advance(.025f);
+                    foreach(var b in Town.Crossings)
+                        if(Vector2.Distance(state.feet,b)<110)tookBridge=true;
+                }
+                yield return null;
+            }
+            Check(state.feet==stop,"Reached "+stop+" without the map");
+        }
+        Check(tookBridge,"Baagh to Sheela via the Mela uses the canal crossings");
+        // Diagnostic overhead capture of the geometry with the UI map closed.
+        yield return new WaitForEndOfFrame();
+        view.orthographicSize=2650;
+        view.transform.rotation=Quaternion.Euler(32.24f,0,0);
+        view.transform.position=Town.XYZ(Town.Plan(836,470))+view.transform.rotation*Vector3.back*7100;
+        view.farClipPlane=15900;
+        var rt=RenderTexture.GetTemporary(1672,941,24);
+        var prev=RenderTexture.active;
+        view.targetTexture=rt;view.Render();RenderTexture.active=rt;
+        Texture2D scan=new Texture2D(1672,941,TextureFormat.RGB24,false);
+        scan.ReadPixels(new Rect(0,0,1672,941),0,0);
+        File.WriteAllBytes(Path.Combine(testDir,"layout.png"),scan.EncodeToPNG());
+        Destroy(scan);view.targetTexture=null;RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);
     }
 }

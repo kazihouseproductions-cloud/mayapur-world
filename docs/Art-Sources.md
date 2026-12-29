@@ -1,20 +1,20 @@
 # Environment and character sources
 
-The playable world uses 3D meshes. Only the stationary overview displays the supplied Little Town picture. The four clean paintings still in the project are visual references.
+The playable world uses 3D meshes. Only the stationary overview displays the supplied Little Town picture. The lane, yard and tea paintings are visual references. The Mayabon painting supplies colour to the crown, bark and ground of the modelled forest.
 
 | Reference | In the playable world |
 | --- | --- |
 | `Art/lane.png` from Paper Boats | Blender study cottages with a smooth jade dome, periwinkle roof, fruit trees, garden planters and a watering can. Animated boats sail on a shallow pool. |
-| `Art/forest.png` from Mayabon | Bamboo bridge, lotus pond, branch and leaf designs, fireflies and a loop around the large tree. |
+| `Art/forest.png` from Mayabon | Bamboo bridge, lotus pond, broad canopy, branched trunk, looped vines, fireflies and a path around the roots. Vertex alpha selects a surface. The shader maps the original canopy pattern onto the curved crown in world coordinates, so it stays attached while the camera turns. |
 | `Art/yard.png` from Baagh Painting Pots | Green house with a cream arched door, diamond windows, clay vessels and a workbench. |
 | `Art/tea.png` from Kumira One More Place | Pink gate, fountain, patterned trees and shrubs, cushions, tea set and the visitor’s gift. |
-| `Art/town.png` from 15-little-town.png | Original map with runtime portraits. The map is illustrative and does not represent a measured street plan. |
+| `Art/town.png` from 15-little-town.png | Original map with runtime portraits. The centre points of the bridges, blocks, houses, dock and fair are traced onto a 5.6 by 10.5 unit grid per artwork pixel. Depth and walkable spaces are inferred from this single view. |
 
 The 3D assets come from the original `Mayapur-friends.blend` scale study and the two Blender export scripts in Tools. The original source file stays external to the Unity project and the scripts leave it untouched. The Unity project ships with the mesh exports.
 
-- `Tools/export_friends.py` exports the four principal friends and two poses for the visitor. The tail is a curved, tapered mesh attached at the shorts. Only the fifth moving part of the existing visitor files changed for this revision.
-- `Tools/build_town.py` exports both house exteriors and planting from the study, plus new modelled scenery, furniture, three ground floor interiors and navigation shapes. Dimensions are authored in the east, south, up coordinate system. Unity receives east, up, north.
-- The simple shading, lighting and directional shadow choices are intended for the prototype. The generated meshes use vertex colours. The real-time game will differ from the paintings in lighting, detail and layout.
+- `Tools/export_friends.py` exports the four principal friends and two poses for the visitor. The tail is a curved, tapered mesh attached at the shorts. The latest town update uses the previously approved visitor meshes.
+- `Tools/build_town.py` exports both house exteriors and planting from the study, plus new modelled scenery, furniture, three ground floor interiors, Sheela’s upstairs, Mela, canal bridges, market, Sampan, palace, crops, navigation shapes and camera volumes. Dimensions are authored in the east, south, up coordinate system. Unity receives east, up, north.
+- The simple shading, lighting and directional shadow choices are intended for the prototype. The meshes use vertex colours and the forest surface reference. The real-time game will differ from the paintings in lighting, detail and layout.
 
 ## Reference preparation history
 

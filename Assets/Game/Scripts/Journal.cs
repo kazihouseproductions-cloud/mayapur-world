@@ -97,11 +97,29 @@ public partial class AfterTheRain
         Line(p-new Vector2(-13,13),p+new Vector2(-13,13),6,Ink);
     }
 
+    string DistrictName()
+    {
+        var m=Town.Map(state.feet);
+        if(Town.Inside(state.feet)==1)return town.Upper?"Sheela’s room":"Sheela’s house";
+        if(Town.Inside(state.feet)==0)return "Chiku’s lab";
+        if(m.y>749)return "Riverfront";
+        if(m.y>592 && m.x<585)return "Market";
+        if(m.x>1329 && m.y>255)return "Paddy fields";
+        if(m.y>369 && m.y<528 && m.x>656 && m.x<912)return "Mayapur Mela";
+        if(m.x>610 && m.x<919 && m.y>=528)return "Theatre district";
+        if(m.x>930 && m.x<1360 && m.y>390 && Vector2.Distance(state.feet,Town.Workshop)>585)return "Canal town";
+        return Town.Names[(int)Here];
+    }
     string Hint()
     {
         if(mode==ViewMode.Map) return "Tap a friend to visit.";
         if(messageTime>0) return message;
+        if(Town.Inside(state.feet)==1)return town.Upper?"Tap the stairs to go back down.":"Tap the stairs on the left to go up.";
         if(Town.Inside(state.feet)>=0) return "Walk back through the door to go outside.";
+        if(Vector2.Distance(state.feet,Town.Wheel)<582)return "Mayapur Mela! Tap the wheel for a spin.";
+        if(Vector2.Distance(state.feet,Town.School)<523)return "Sampan • the school boat";
+        if(Vector2.Distance(state.feet,Town.StageDoor)<288)return "Mayapur Theatre";
+        if(Vector2.Distance(Town.Starts[(int)Here],state.feet)>790)return "Explore on foot or tap the map to visit a friend.";
         if(Here==Place.Lane)
         {
             if(state.guest) return "Everyone came to tea! Race a boat?";
@@ -135,7 +153,7 @@ public partial class AfterTheRain
         bool brief=mode==ViewMode.Play && messageTime<=0 && clock>hintUntil;
         int who=mode==ViewMode.Map ? (int)state.Next :
             messageTime>0 ? speakerId : (int)Here;
-        string name=mode==ViewMode.Map ? Town.Names[who] : Town.Names[(int)Here];
+        string name=mode==ViewMode.Map ? Town.Names[who] : DistrictName();
         float w=Mathf.Min(1035,Mathf.Max(365,hintStyle.CalcSize(new GUIContent(sentence)).x+135));
         guidance=new Rect(32,29,brief?94:w,94);
         Panel(guidance,Cream);
@@ -156,7 +174,16 @@ public partial class AfterTheRain
 
     void Hints()
     {
+        if(Town.Inside(state.feet)==1) Beacon(StairPoint(town.Upper?.88f:.3f));
         if(Town.Inside(state.feet)>=0)return;
+        if(peek>.46f)
+        {
+            Vector2 dot=VisitorPoint()+new Vector2(0,-97);
+            float a=Mathf.SmoothStep(0,1,(peek-.44f)*3);
+            Dot(dot,25*a,Cream);Dot(dot,17*a,Gold);
+            Line(dot+new Vector2(-5,-1)*a,dot+new Vector2(0,4)*a,3*a,Ink);
+            Line(dot+new Vector2(5,-1)*a,dot+new Vector2(0,4)*a,3*a,Ink);
+        }
         if(Here==Place.Forest)
         {
             for(int i=0;i<3;i++)
@@ -202,9 +229,9 @@ public partial class AfterTheRain
     {
         float f=TravelAmount;
         var old=GUI.color;
-        var center=Project(state.feet,36);
+        var center=VisitorPoint();
         float reveal=f>=.5f ? 1 : 0;
-        float liftScale=Mathf.Lerp(2.24f,1,f);
+        float liftScale=Mathf.Pow(5.6f*Stage.W/span,1-f);
         // The same anchor and easing are used in both directions. No orbit reset.
         var top=center-MapPosition*liftScale;
         top.x=Mathf.Clamp(top.x,Stage.W*(1-liftScale),0);
@@ -217,10 +244,10 @@ public partial class AfterTheRain
             GUI.color=new Color(1,1,1,markers);
             for(int i=0;i<Town.Pins.Length;i++)
             {
-                Vector2 pos=top+Town.Pins[i]*liftScale;
+                Vector2 pos=top+PinAt(i)*liftScale;
                 bool next=i==(int)state.Next;
                 if(next) Ring(pos,117,Cream,3);
-                Portrait(pos,i,103,next?Gold:Cream);
+                Portrait(pos,i,92,next?Gold:Cream);
             }
         }
         GUI.color=old;
@@ -299,7 +326,7 @@ public partial class AfterTheRain
             var colour=GUI.color;
             float f=TravelAmount;
             GUI.color=new Color(1,1,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.09f,.38f,f)));
-            Portrait(Project(state.feet,36),Player,Mathf.Lerp(49,86,f)+30*f*(1-f),Forest);
+            Portrait(VisitorPoint(),Player,Mathf.Lerp(49,86,f)+30*f*(1-f),Forest);
             GUI.color=colour;
             GUI.matrix=old;
         }
@@ -330,7 +357,7 @@ public partial class AfterTheRain
         if(mode==ViewMode.Map && extraButton.Contains(p)) {Zoom(1);return true;}
         if(guidance.Contains(p))
         {
-            if(mode==ViewMode.Map) Tap(Town.Pins[(int)state.Next]);
+            if(mode==ViewMode.Map) Tap(PinAt((int)state.Next));
             else {
                 hintUntil=clock+7;
                 highlight=clock+3;

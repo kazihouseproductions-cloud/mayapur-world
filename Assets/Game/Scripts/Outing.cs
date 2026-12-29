@@ -14,7 +14,8 @@ public sealed class Outing
     public bool printed, brought, seated, guest, quiet, lessMotion;
     public int boatsSailed;
     public Vector2 feet;
-    public bool positioned;
+    public bool positioned, upstairs;
+    public int townPlan;
     public static readonly string[] Patterns = {"leaf","flower","firefly"};
     public static readonly string[] Paints = {"gold","blue","coral"};
     public string Motif => pattern < 0 ? "" : Patterns[pattern];

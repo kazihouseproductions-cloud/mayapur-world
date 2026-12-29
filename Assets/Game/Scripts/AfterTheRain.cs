@@ -14,7 +14,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
 {
     [Header("3D Mayapur and the illustrated overview")]
     public TextAsset scenery;
-    public Texture2D townMap;
+    public Texture2D townMap,woodland;
     [Header("Sheela, Chiku, Baagh, Kumira, visitor, visitor facing camera")]
     public TextAsset[] figures;
     public Shader surface, footprint;
@@ -40,11 +40,23 @@ public sealed partial class AfterTheRain : MonoBehaviour
     string key=SaveKey, testDir;
     bool testing, settings;
     // The overview is a destination picker. No velocity, tap target or path exists on it.
-    Vector2 MapPosition => Town.Pins[(int)Here]+new Vector2(100,59);
+    Vector2 MapPosition => Town.Map(state.feet);
+    // Keep both portraits tappable if the visitor stops on a friend's marker.
+    Vector2 PinAt(int i)
+    {
+        var pin=Town.Pins[i];
+        var away=pin-MapPosition;
+        if(away.sqrMagnitude>=104*104)return pin;
+        if(away.sqrMagnitude<1)away=Vector2.right;
+        pin=MapPosition+away.normalized*104;
+        if(pin.y<66)pin=MapPosition+Vector2.right*104;
+        return pin;
+    }
     ViewMode mode;
     Vector2 goal, walk;
     bool walking, dirty;
     System.Action arrival;
+    float ride, rideSpeed;
     float settle, clock, mapWeight, lift, seatTime, guestTime;
     Material paint, shade;
     CloudCurtain clouds;
@@ -110,7 +122,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         sun.shadows=LightShadows.Soft;
         sun.shadowBias=.45f;
         sun.shadowNormalBias=.3f;
-        town=new Town(transform,scenery,paint,shade);
+        town=new Town(transform,scenery,paint,shade,woodland);
         clouds=gameObject.AddComponent<CloudCurtain>();
         for(int n=0;n<friends.Length;n++)
         {
@@ -173,7 +185,10 @@ public sealed partial class AfterTheRain : MonoBehaviour
         // A friend's portrait always takes you to their meeting place, even
         // when you are somewhere else in the same district. Closing the map
         // without choosing a destination does not call Enter.
-        bool keep=restore && state.positioned;
+        bool keep=restore && state.positioned && state.townPlan==2;
+        state.townPlan=2;
+        state.upstairs=keep && state.upstairs && Town.Inside(state.feet)==1;
+        town.Upper=state.upstairs;
         CancelWalk();
         if(!keep)state.feet=Town.Starts[(int)destination];
         state.feet=town.paths.Snap(state.feet);
@@ -183,7 +198,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         if(state.guest)guest.Place(Town.Tea(new(609,681)),78);else guest.Hide();
         seatTime=guestTime=0;
         props.Show(state);
-        Visitor.Place(state.feet,78);
+        PlaceVisitor(state.feet);
         Visitor.LookAt(Town.Neighbours[(int)Here]);
         hintUntil=clock+7;
         messageTime=0;
@@ -233,6 +248,9 @@ public sealed partial class AfterTheRain : MonoBehaviour
         if(Free)
         {
             messageTime-=dt;
+            rideSpeed=Mathf.MoveTowards(rideSpeed,4,dt*7);
+            if(!state.lessMotion)ride+=rideSpeed*dt;
+            town.TurnWheel(ride);
             props.Float(state.lessMotion?0:clock,dt);
             props.Brush(state.lessMotion?0:clock,Here==Place.Yard?Mathf.Sin(burstTime*12)*burstTime:0,friends[Baagh]);
             TeaAnimation(dt);
@@ -285,13 +303,40 @@ public sealed partial class AfterTheRain : MonoBehaviour
             return;
         }
         CancelWalk();
-        Move(Vector2.ClampMagnitude(d,1)*WalkSpeed*Mathf.Min(.05f,Time.unscaledDeltaTime));
+        Vector3 heading=Quaternion.Euler(0,headingAngle,0)*Town.XYZ(Vector2.ClampMagnitude(d,1));
+        Move(new Vector2(heading.x,-heading.z)*WalkSpeed*Mathf.Min(.05f,Time.unscaledDeltaTime));
     }
 
     void Move(Vector2 change)
     {
+        if(Town.Inside(state.feet)==1)
+        {
+            var home=Town.Homes[1];
+            Vector2 q=home.Local(state.feet);
+            float direction=Vector2.Dot(change,home.front);
+            // Let the stick follow the diagonal flight, even when pushed
+            // nearly straight up or down. Side movement still works on landings.
+            if(q.x< -109 && Mathf.Abs(direction)>.5f*change.magnitude &&
+                (Town.OnStair(state.feet) || (town.Upper ? direction>0 : direction<0)))
+                change=home.front*(Mathf.Sign(direction)*change.magnitude);
+        }
         var p=town.paths.Slide(state.feet,change);
         SetFeet(p);
+    }
+
+    void PlaceVisitor(Vector2 p)
+    {
+        int oldRoom=Town.Inside(Visitor.Feet);
+        bool wasUp=town.Upper;
+        town.UpdateFloor(p);
+        state.upstairs=town.Upper;
+        Visitor.Place(p,78);
+        Visitor.root.position=Town.XYZ(p,town.FloorHeight(p));
+        if(oldRoom!=Town.Inside(p) || wasUp!=town.Upper)
+        {
+            hintUntil=clock+6;
+            messageTime=0;
+        }
     }
 
     void SetFeet(Vector2 p)
@@ -306,7 +351,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
             hintUntil=clock+6;
             messageTime=0;
         }
-        Visitor.Place(p,78);
+        PlaceVisitor(p);
         town.Reveal(p);
         dirty=true;
         settle=.4f;

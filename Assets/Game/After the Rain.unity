@@ -242,6 +242,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterTheRain
   scenery: {fileID: 4900000, guid: 247ca52d6c0cb124491145f3d5303192, type: 3}
   townMap: {fileID: 2800000, guid: 987f13a9c9d82d540beaecdeeb980538, type: 3}
+  woodland: {fileID: 2800000, guid: 959cf0d802976f84cb46ae0ae70c8318, type: 3}
   figures:
   - {fileID: 4900000, guid: fca43cc8630ed56488b2392cb0378639, type: 3}
   - {fileID: 4900000, guid: 87098971391768841add580d522b28c8, type: 3}

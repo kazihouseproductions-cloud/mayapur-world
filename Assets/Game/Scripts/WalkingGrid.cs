@@ -6,23 +6,32 @@ using UnityEngine;
 // The coarse grid is used only to find corners when a straight line is blocked.
 public sealed class WalkingGrid
 {
-    const int Width=187, Depth=205, Step=18;
-    const int Count=Width*Depth;
-    static readonly Vector2 Origin=new(-1534,185);
-    readonly Func<Vector2,bool> open;
-    readonly bool[] floor=new bool[Count];
-    readonly int[] previous=new int[Count], queue=new int[Count];
+    readonly int Width, Count, Step;
+    readonly Vector2 Origin;
+    readonly Func<Vector2,bool> open,clearance;
+    readonly bool[] floor;
+    readonly int[] previous, queue;
     readonly List<Vector2> path=new();
-    static Vector2 Point(int index)=>Origin+new Vector2(index%Width,index/Width)*Step;
-    public WalkingGrid(Func<Vector2,bool> isOpen)
+    Vector2 Point(int index)=>Origin+new Vector2(index%Width,index/Width)*Step;
+    public WalkingGrid(Func<Vector2,bool> isOpen,Vector2 origin,int width,int depth,int step,Func<Vector2,bool> padded=null)
     {
+        Origin=origin;Width=width;Step=step;Count=width*depth;
+        floor=new bool[Count]; previous=new int[Count]; queue=new int[Count];
         open=isOpen;
-        for(int i=0;i<Count;i++) floor[i]=open(Point(i));
+        clearance=padded??open;
+        for(int i=0;i<Count;i++) floor[i]=clearance(Point(i));
     }
     bool Clear(Vector2 a, Vector2 b)
     {
-        int n=Mathf.CeilToInt(Vector2.Distance(a,b)/6);
-        for(int i=1;i<=n;i++) if(!open(Vector2.Lerp(a,b,(float)i/n))) return false;
+        // Inflate the scenery by just over half a sample. This keeps a path
+        // grazing a corner valid at different frame rates and walk speeds.
+        int n=Mathf.CeilToInt(Vector2.Distance(a,b)/4);
+        for(int i=1;i<n;i++)
+        {
+            var p=Vector2.Lerp(a,b,(float)i/n);
+            if(!clearance(p) && (!(i==1 || i==n-1) || !open(p)))return false;
+        }
+        if(!open(b))return false;
         return true;
     }
     public Vector2 Slide(Vector2 from,Vector2 delta)
@@ -53,11 +62,12 @@ public sealed class WalkingGrid
     {
         int best=-1;
         float distance=float.PositiveInfinity;
-        for(int i=0;i<Count;i++)
+        int m=Mathf.RoundToInt((p.y-Origin.y)/Step);
+        for(int i=requireLink?Mathf.Max(0,(m-3)*Width):0;i<(requireLink?Mathf.Min(Count,(m+4)*Width):Count);i++)
         {
             if(!floor[i])continue;
             float d=(Point(i)-p).sqrMagnitude;
-            if(d<distance && (!requireLink || d<Step*Step*4 && Clear(p,Point(i)))) {best=i;distance=d;}
+            if(d<distance && (!requireLink || d<Step*Step*5 && Clear(p,Point(i)))) {best=i;distance=d;}
         }
         return best;
     }

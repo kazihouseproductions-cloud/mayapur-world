@@ -14,20 +14,32 @@ os.makedirs(out,exist_ok=True)
 batches=defaultdict(lambda: (bytearray(),[]))
 blocks=[]
 contacts=[]
+sights=[]
+def sight(x,y,w,h,tree=False):
+    # A canopy can be seen under. For solid walls, peek above the roofline.
+    sights.append((x+tx,y+ty,w,h,1 if tree else 0))
 group='Village'
+# Little Town is 1672 by 941. Map pixels are plan anchors, never a background.
+# Longitude and latitude become metres on the same grid used by Town.cs.
+SX,SY=5.6,10.5
+def at(u,v):return (u-839)*SX,(v-135)*SY
+def offset(dx=0,dy=0):
+    global tx,ty
+    tx,ty=dx,dy
+offset()
 def section(name):
     global group
     group=name
 def block(x,y,w,d=0,a=0):
     # half dimensions, d==0 means circle. a in degrees clockwise.
-    blocks.append((x,y,w,d,a))
+    blocks.append((x+tx,y+ty,w,d,a))
 def contact(x,y,w,d=0):
-    contacts.append((x,y,w,d or w))
+    contacts.append((x+tx,y+ty,w,d or w))
 @lru_cache(None)
 def paint(s):
-    return bytes.fromhex(s[:6]+'ff')
+    return bytes.fromhex(s if len(s)==8 else s[:6]+'ff')
 def point(buffer,p,n,c):
-    buffer.extend(struct.pack('<6f',p[0],p[2],-p[1],n[0],n[2],-n[1])+c)
+    buffer.extend(struct.pack('<6f',p[0]+tx,p[2],-p[1]-ty,n[0],n[2],-n[1])+c)
 def mesh(verts,indices,c):
     data,idx=batches[group]
     base=len(data)//28
@@ -160,7 +172,7 @@ def street():
             dy=0
             if name in ('Carrot','Carrot top','Garden plot','Cabbage','Cabbage leaf','Watering can','Spout','Rose','Handle') and key=='03':dy=142
             if key=='03' and name=='Tree trunk':
-                block(x,y,37);contact(x,y,250)
+                sight(x,y,140,281,True);block(x,y,37);contact(x,y,250)
             if key=='03' and name=='Hedge':contact(x,y,146)
             if name=='Lotus basin':block(x,y,134);contact(x,y,350)
             if name=='Garden plot':block(x,y+dy,105,72,31);contact(x,y+dy,300,260)
@@ -218,6 +230,7 @@ def bush(x,y,r,col='74B547',pattern=True):
     if pattern:sprig(x,y+.779*r,6,r/100)
     contact(x,y,3.6*r,2.85*r)
 def tree(x,y,h=300,col='86BE43',form=0):
+    sight(x,y,h*.5,h,True)
     block(x,y,.078*h+14);contact(x,y,h*.84,h*.70)
     rod((x,y,-4),(x,y,h*.72),h*.080,'A95A43',h*.047,10)
     for s in (-1,1):
@@ -263,11 +276,137 @@ def plankbridge():
                     rod((X,y,z+height),(x(y+112)+side*82,y+112,5+19*sin(pi*(j+1)/5)+height),5.5,'EBA64D',n=10)
             for h in [15,20,61,65]:
                 rod((X,y,z+h),(X,y,z+h+3),9.8,'FFE4A8')
+def line3(nodes,c,n=12,res=5):
+    # Variable-radius spline, parallel transport keeps curved branches smooth.
+    pts=[Vector(p) for p in nodes]
+    path=[]
+    for k in range(len(pts)-1):
+        a,b,d,e=pts[max(0,k-1)],pts[k],pts[k+1],pts[min(len(pts)-1,k+2)]
+        for j in range(res):
+            t=j/res
+            path.append(.5*(2*b+(d-a)*t+(2*a-5*b+4*d-e)*t*t+(3*b-a-3*d+e)*t**3))
+    path.append(pts[-1]);v=[];u=None
+    for k,p in enumerate(path):
+        T=(path[min(len(path)-1,k+1)]-path[max(0,k-1)]).to_3d().normalized()
+        u=T.orthogonal().normalized() if u==None else (u-u.dot(T)*T).normalized()
+        b=T.cross(u)
+        for f,g in rings(n):
+            N=u*f+b*g
+            v.append((p.to_3d()+N*p.w,N))
+    mesh(v,joins(n,len(path)),c)
+
+def broadleaf(x,y,z,a,d,h,w,c):
+    # Curved blades, with a raised vein down their centre.
+    ca,sa=cs(a);v=[];ix=[]
+    for j in range(8):
+        t=j/7
+        l=d*t; height=h*(1-(1-1.36*t)**2)
+        for i in [-1,0,1]:
+            k=w*i*sin(pi*t)**.64
+            slope=(2.72-3.7*t)*h/d
+            N=Vector((-ca*slope-i*sa*.26,-sa*slope+i*ca*.26,1)).normalized()
+            v.append(((x+l*ca-k*sa,y+l*sa+k*ca,z+height-abs(k)*.30),N))
+        if j:
+            for k in [0,1]:
+                b=(j-1)*3+k;ix.extend([b,b+1,b+4,b,b+4,b+3])
+    mesh(v,ix,c)
+def fern(x,y,f):
+    for i in range(9):
+        broadleaf(x,y,0,i*137, f*(64 if i<6 else 34),f*(29+6*i),f*15,
+            ['22654C','387C49','488936','196754','96BF36'][i%5])
+    contact(x,y,148*f,113*f)
+
+def canopy():
+    # Match the uneven hem in the original Mayabon painting. Each section is
+    # a complete elliptical ring with depth, including the back and the top.
+    hem=[(600,18),(614,78),(638,111),(675,133),(725,145),(778,161),(841,158),(907,155),
+         (1000,157),(1102,165),(1191,175),(1262,178),(1315,173),(1344,161),(1372,140),
+         (1420,133),(1467,112),(1500,88),(1526,54),(1530,22)]
+    rows=[];n=42
+    for k,((x0,y0),(x1,y1)) in enumerate(zip(hem,hem[1:])):
+        for j in range(5+(k==len(hem)-2)):
+            t=j/5
+            u=x0+(x1-x0)*t;bottom=y0+(y1-y0)*t
+            r=sqrt(max(.00001,1-((u-1065)/465)**2))
+            top=bottom*(1-r)-186*r
+            mid=(top+bottom)/2
+            center=((627-824)*.45399-(mid-470.5)/1.33974)/.89101
+            row=[]
+            for p,q in rings(n):
+                h=(bottom-top)*.5*p/1.33974
+                depth=(215+9*sin(u*.037))*r*q
+                row.append(Vector(((u-836)/1.33974-801,627+.45399*h+.89101*depth,
+                                    center-.89101*h+.45399*depth)))
+            rows.append(row)
+    verts=[]
+    for j,row in enumerate(rows):
+        for k,p in enumerate(row):
+            tx=rows[min(len(rows)-1,j+1)][k]-rows[max(0,j-1)][k]
+            ty=row[(k+1)%n]-row[k-1]
+            verts.append((p,ty.cross(tx).normalized()))
+    mesh(verts,joins(n,len(rows)),'598B2F01')
+def oldtree(x,y):
+    sight(x,y,345,420,True);block(x,y,84);contact(x,y,484,335)
+    colour='8F494002'
+    def limb(nodes):line3([(x+u,y+v,h,r) for u,v,h,r in nodes],colour,18)
+    limb([(-3,0,-15,104),(13,1,16,66),(24,2,59,48),(15,0,104,40),
+          (-15,5,146,39),(-27,0,203,23),(6,4,278,19)])
+    for side in [-1,1]:
+        limb([(side*10,0,80,32),(side*55,5,115,24),(side*107,13,141,19),
+              (side*132,16,183,13),(side*190,9,245,13),(side*216,0,301,7)])
+        limb([(side*50,11,110,17),(side*70,-13,173,12),(side*61,-11,250,8)])
+        if side>0:limb([(0,4,79,28),(31,47,137,19),(37,53,204,12),(14,56,265,9)])
+    for i,(a,b) in enumerate(rings(10)):
+        d=188+42*cos(i*4)
+        limb([(15,-4,65,45),(44*a,43*b,36,38),(102*a-17*b,89*b+17*a,23,25),
+            (d*.84*a,d*.79*b,10,14),(d*a+13*b,d*b-9*a,-3,3)])
+    canopy()
+    for j,(dx,span,l,dy) in enumerate([(-234,87,78,70),(-205,65,107,50),(-157,67,72,10),
+            (106,68,87,76),(131,95,125,56),(174,64,97,78)]):
+        path=[]
+        for i in range(32):
+            u=i/31;a=x+dx+span*(.5-.5*cos(pi*u))
+            b=y+dy+6*cos(pi*u*3)
+            z=228-l*sin(u*pi)
+            path.append((a,b,z))
+            if i%2==0:
+                orb(a+(-4 if i%4 else 4),b+2,z-5,4,2,9,'507F2A' if i%4 else '87AB3D',10,t=28 if i%4 else -36)
+        curve(path,1.5,'455F24',6)
+    for i,(a,b) in enumerate(rings(14)):
+        X=x+(184+39*cos(3*i))*a;Y=y+(147+27*sin(i*4))*b
+        fern(X,Y,.45+.20*(i%3))
+        if i in [0,3,6,8,10]:
+            for j in range(6):
+                dx=26*cos(2.4*j);dy=23*sin(2.4*j);h=31+15*cos(4*j)
+                rod((X,Y,0),(X+dx,Y+dy,h),1,'447132')
+                orb(X+dx,Y+dy,h,6,6,6,gold,8)
+    for k,(u,v,f) in enumerate([(-164,99,34),(52,134,36),(95,120,46),(188,75,29)]):
+        bush(x+u,y+v,f,'EBAA24' if k%2==0 else '3B9959')
+    for i in range(6):
+        orb(-792+55*sin(2*i),764+i*4,78+49*cos(i),4,4,4,'FFEE55',10)
+    bush(-1115,755,56,'368F53');flower(-1115,798,44,1.5,'FFF3D5')
+    plant(-1144,812,1.14,'288354','FF8863')
+def grove(x,y,h,i):
+    s=(-1 if i%2 else 1)
+    block(x,y,39);sight(x,y,143,h,True);contact(x,y,243)
+    for k in (-1,1):
+        line3([(x,y,-8,36),(x+s*19,y+8,h*.42,24),(x+72*k,y,h*.61,13),
+               (x+103*k,y-19,h*.87,7)],'92534002')
+    if i%3:
+        for j in range(16):
+            broadleaf(x,y,h*.8,j*137,153 if j<9 else 99,72 if j<9 else 101,38,
+                      ['83B12F','B0D62F','669E32','C4D93C'][j%4])
+    else:
+        for j in [-1,1,0]:
+            orb(x+87*j,y,h*.84+17*abs(j),96,101,95,['439454','70AD34','6B7833'][j],18)
+    for j in range(3):fern(x+sin(j*8)*105,y+59+j*23,.7+.37*j)
 def mayabon():
     section('Mayabon / glade')
-    disc(-779,627,938,639,.15,'8AC768',64,.039)
-    ribbon([(-965,908),(-1203,725),(-936,392),(-448,388),(-254,666),(-547,915)],110,'FFDBA7',.47,True)
+    disc(-818,867,1100,973,.08,'6DB76903',84,.052)
+    disc(-779,627,938,639,.15,'9DC85F03',64,.039)
+    ribbon([(-965,908),(-1203,725),(-936,392),(-448,388),(-254,666),(-547,915)],110,'FFDBB8',.47,True)
     ribbon([(-958,1543),(-844,1181),(-783,889)],142,'FAD59D',.55)
+    ribbon([(-975,1543),(-1133,1790),(-1205,1871)],151,'FFE7B4',.56)
     section('Mayabon / lotus pond')
     for w,d,z,c in [(904,258,.66,'66B572'),(896,233,.69,'80DDD3'),(875,222,.72,'36B6B6')]:
         disc(-842,1180,w,d,z,c,100)
@@ -291,35 +430,25 @@ def mayabon():
         else:plant(x,y,1.3,blossom=cream if j%2 else None)
     plankbridge()
     section('Mayabon / firefly tree')
-    x,y=-647,603
-    contact(x,y,506,371)
-    block(x,y,95)
-    vase(x,y,0,[(110,0),(82,17),(51,52),(41,91),(53,148),(56,196)],'92504B')
-    for i,(a,b) in enumerate(rings(9)):
-        r=112+i*8
-        rod((x+a*15,y+b*15,62),(x+a*r,y+b*r,0),38,'965043',6,10)
-        rod((x,y,104),(x+142*a,y+118*b,210),34,'924941',17,10)
-        rod((x+142*a,y+118*b,210),(x+170*a,y+148*b,282),18,'934C42',10)
-    for i in [-1,1]:
-        orb(x+i*151,y+14,317,168,167,134,'5DA538',20)
-    orb(x,y,347,252,199,167,'57983B',24)
-    for i in range(-5,6):
-        dx=50*i
-        yy=y+max(199*sqrt(max(0,1-(dx/252)**2)),14+167*sqrt(max(0,1-((abs(dx)-151)/168)**2)))
-        sprig(x+dx,yy,266,1.86,'A0CB5A')
-    for j in [-1,1]:
-        curve([(x+j*(154+9*i),y+72,235-95*sin(i*pi/12)) for i in range(13)],2,'467740')
-        for i in range(10):orb(x+j*(154+9*i),y+74,231-95*sin(i*pi/12),6,3,12,'74AF3B',8,t=30 if i%2 else -40)
-    for i in range(7):
-        orb(-820+48*sin(2*i),780+i*4,80+44*cos(i),5,5,5,'FFF288',8)
-    for j in range(23):
-        a,b=ring(j,23);plant(x+174*a,y+136*b,.8+.6*(j%3),'257F51',gold if j%3==0 else None)
-    bush(-1115,755,56,'368F53');flower(-1115,798,44,1.5,'FFF3D5')
-    plant(-1144,812,1.14,'288354','FF8863')
+    oldtree(-632,630)
     for i,(X,Y) in enumerate([(-1280,421),(-1398,834),(-1547,656),(-1174,263),(-865,196),(-494,175),(-189,284),(-106,504),(-138,869),(-1450,1786),(-233,1592)]):
-        section('Mayabon / grove '+str(i//3));tree(X,Y,295+41*(i%3),['589739','358850','84BA42','E9AE36'][i%4],i%3)
+        section('Mayabon / grove '+str(i//3));grove(X,Y,293+41*(i%3),i)
         bush(X-93,Y+76,63,['438852','73AA46','8070A9'][i%3])
         plant(X+81,Y+74,1.9,'1C7850',cream)
+    for i in range(14):
+        X=-1494+99*i
+        if abs(X+920)<225:continue
+        section('Mayabon / river ferns '+str(i//7))
+        Y=1455+45*cos(i*3)
+        fern(X,Y,1.55+.3*(i%3))
+        bush(X+21,Y+24,65+(i%4)*13,['497954','317654','355F6C','895187'][i%4],i%3==0)
+    for i in range(64):
+        a,b=ring(i,64)
+        if b>.35:continue
+        X=-751+a*905;Y=657+b*723
+        section('Mayabon / understory '+str(i//12))
+        bush(X,Y,67+i%5*9,['44844C','235C53','418856','D8AB35'][i%4],i%4==0)
+        fern(X-a*71,Y-b*81,.72+(i%4)*.25)
     for i in range(18):
         x=rng.uniform(-1470,-211);y=rng.uniform(348,909)
         if (x+647)**2+(y-603)**2<255**2:continue
@@ -391,7 +520,7 @@ def yard():
     pot(427,3324,25,'C75F3A',True)
     block(427,3324,39);block(575,3310,42)
     contact(492,2934,940,686)
-    for x,y in [(173,2927),(826,2888),(1087,3133),(245,3216),(905,3452),(709,3570),(180,3467)]:
+    for x,y in [(173,2927),(826,2888),(932,3133),(245,3216),(905,3452),(709,3570),(180,3467)]:
         bush(x,y,52,'7ABE4B');plant(x+66,y+19,1.4,'6AAD36','FF6B50')
     for j in range(3):
         x=861+j*61
@@ -399,7 +528,7 @@ def yard():
             a,b=ring(i,7)
             rod((x,2952,1),(x+19*a,2952+19*b,103),6,'82B72D')
             orb(x+47*a,2952+47*b,128+12*sin(i*1.6),21,8,66,'9ECB27' if i%2 else '7EB523',10,axis=(a,b,.8))
-    for j in range(16):
+    for j in range(13):
         box(814+j*17,2994,41,16,8,82,'D99945' if j%2 else 'E6A954',3)
     block(941,2994,147,19)
     for z in (8,77):box(941,3000,z,284,13,10,'F8BA62',4)
@@ -452,9 +581,11 @@ def interior(i,x,y,w,d,a):
     disc(x,y,w*.37,d*.39,5.4,'FFF1BE',32)
     for u,v in rings(6):disc(x+u*23,y+v*23,5.55,11,11,accent,12)
     # Reading nook, worktop and a character-specific collection.
-    b(-w+60,-d+45,19,92,53,33,accent,5)
-    b(-w+60,-d+29,40,94,16,48,accent,6)
-    for s in (-1,1):b(-w+60+20*s,-d+48,42,36,31,13,cream,6)
+    if i!=1:
+        b(-w+60,-d+45,19,92,53,33,accent,5)
+        b(-w+60,-d+29,40,94,16,48,accent,6)
+        for s in (-1,1):b(-w+60+20*s,-d+48,42,36,31,13,cream,6)
+        block(*P(-w+60,-d+45),55,42,a)
     b(w-61,-d+41,24,87,50,43,'CC7753',6)
     b(w-61,-d+40,46,94,57,7,cream)
     if i==2:
@@ -467,66 +598,370 @@ def interior(i,x,y,w,d,a):
             X,Y=P(w-90+k*30,-d+36)
             rod((X,Y,48),(X,Y,62+k*9),8,accent)
             orb(X,Y,65+k*9,10,10,10,[gold,'FF9272','77EBCA'][k])
-    block(*P(-w+60,-d+45),55,42,a)
     block(*P(w-61,-d+41),51,36,a)
+    if i!=1:return
+    # The landing is always part of the stair mesh. Keep the well open above it.
+    for k in range(14):
+        v=67-10*k; z=6+9*(k+1)
+        b(-143,v,z/2,98,9.95,z-8,'B16A44')
+        b(-143,v,z-2,99,11,4,'FFCD84' if k%2 else 'FFE1A4',1)
+        if k%3==0:b(-97,v,z+14,5,5,32,cream)
+    rod((*P(-97,72),37),(*P(-97,-68),165),4,'E6934D')
+    b(-143,-93,123,99,50,18,'FFCB81')
+    section('Upstairs')
+    b(53,0,126,293,252,10,'AF6451')
+    for k in range(12):
+        b(53,-115+21*k,131,293,20,3,'FFE0B4' if k%2 else 'FFD4AE',1)
+    b(-100,-95,131,30,52,3,'FFDEAD')
+    b(-144,98,126,102,52,12,'F8C897')
+    for u in [-191,-96]:
+        if u==-191:b(u,0,199,12,250,134,col)
+        else:
+            for v in [-53,-6,37,74]:b(u,v,149,5,5,34,cream)
+            b(u,12,166,7,149,7,cream)
+    b(0,-d,199,406,12,134,col)
+    b(0,-d,269,419,16,10,cream)
+    b(-16,-117,216,114,9,84,cream)
+    b(-16,-110,216,100,7,73,'84DADD')
+    b(-16,-104,216,5,9,73,cream)
+    b(-16,-104,216,100,8,5,cream)
+    for u in [-81,49]:b(u,-104,216,21,18,98,'FFF09E',7)
+    b(132,-77,151,102,81,39,'9C6286',9)
+    b(132,-77,172,101,80,16,'FC99A3',8)
+    b(132,-99,185,68,26,15,cream,7)
+    b(139,85,155,94,45,47,'5B8ABC',4)
+    b(139,85,180,96,47,7,'9ED0F2')
+    for k,c in enumerate(['FEA267','FFDB5A','80DCBC']):b(110+k*23,85,193,17,17,19,c)
+    disc(*P(9,13),72,60,133,'A274BE')
+    disc(*P(9,13),60,49,133.5,'F5BCDA')
+    for u,v in rings(6):disc(*P(9+u*25,13+v*25),14,14,134,cream,16)
+    disc(*P(9,13),15,15,134.2,gold)
+def road(points,w=170,z=.42):
+    ribbon([at(*p) for p in points],w,'FFE7B4',z)
+def river(nodes,width=236):
+    pts=[at(*p) for p in nodes]
+    ribbon(pts,width+45,'9CC458',.74)
+    ribbon(pts,width+16,'A0E7E0',.80)
+    ribbon(pts,width,'4BC8D6',.86)
+    ribbon(pts,width*.86,'40BED5',.91)
+    # Sample exactly the same curve as the water, omitting only the decks.
+    controls=[pts[0]]+pts+[pts[-1]]
+    for a,b,g,h in zip(controls,controls[1:],controls[2:],controls[3:]):
+        a,b,g,h=map(Vector,[a,b,g,h])
+        steps=max(8,int((g-b).length/14))
+        for j in range(steps):
+            t=j/steps
+            p=.5*(2*b+(g-a)*t+(2*a-5*b+4*g-h)*t*t+(3*b-a-3*g+h)*t**3)
+            if not any(abs(p[1]-Y)<184 and abs(p[0]-X)<246 for X,Y in crossings[:3]) and not (
+                abs(p[0]-crossings[3][0])<186 and abs(p[1]-crossings[3][1])<255):
+                if j%3==0:block(p.x,p.y,width*.49+11)
+            if j%3==1:
+                disc(p.x+rng.uniform(-54,54),p.y+rng.uniform(-34,34),rng.uniform(6,36),3,1.04,'91EEE7',8)
+def crossing(x,y,vertical):
+    a=90 if vertical else 0
+    def P(u,v,z=0):
+        X,Y=rot(u,v,a)
+        return x+X,y+Y,z
+    def H(u):return 4+(6 if vertical else 53)*cos(pi*.5*u/255)
+    section('Canal crossing '+str(crossings.index((x,y))+1))
+    for i in range(34):
+        u=-247.5+15*i
+        box(*P(u,0,H(u)-6),15.5,193,12,['D9824D','E99B57','F9AD61'][i%3] if not vertical else ['C76F4B','D97857'][i%2],2,a)
+    for s in [-1,1]:
+        block(*P(0,s*93)[:2],218,16,a)
+        for k in range(7):
+            u=-228+k*76;h=H(u)
+            rod(P(u,90*s,-6),P(u,90*s,h+65),9,'B66836',n=10)
+            orb(*P(u,90*s,h+66),12,12,12,'FFD280')
+        for h in [0,23,57]:
+            curve([P(u,90*s,H(u)+h) for u in range(-228,229,12)],6 if h else 15,'FFD083' if h else 'A66032')
+crossings=[at(*p) for p in [(699,334),(1238,334),(938,537),(1164,719)]]
 def terrain():
     section('River and banks')
-    box(0,1800,-46,13000,13000,51,'50BBD3')
-    box(141,1890,-40,3478,3560,79,'C4DC73',36)
-    for k in range(156):
-        x=rng.uniform(-2845,2769);y=rng.uniform(3682,4650)
-        disc(x,y,rng.uniform(7,37),rng.uniform(1,5),-19,'89DDE2',8)
-    for i in range(42):
-        x=-1581+82*i
-        orb(x,3641,0,rng.randint(30,54),40,rng.randint(12,27),'E4BF88' if i%3 else 'F9CF8A',10)
-    section('Neighbourhood / footpaths')
-    disc(955,1445,1020,855,.03,'F7DA9F',80,.039)
-    disc(-315,1770,536,345,.09,'D2E579',64)
-    ribbon([(-920,1481),(-324,1445),(224,1467),(980,1684),(1629,1839),(1783,1981)],231,'FFE5B4',.31)
-    ribbon([(-1307,648),(-1040,545),(-411,487),(314,501),(1098,550),(1564,749),(1700,1342),(1639,1880)],134,'FCE1AF',.34)
-    ribbon([(-837,1437),(-909,1600),(-749,1918),(-578,2140)],165,'FFE1AE',.37)
-    ribbon([(-805,2462),(-469,2694),(12,2999),(586,3337),(1225,2788),(1674,2606),(1645,1731)],190,'FFDEB0',.4)
-    ribbon([(1099,1732),(985,2086),(1057,2547),(1106,2945),(965,3374),(1063,3657)],142,'FFDFAB',.45)
-    ribbon([(82,1434),(-18,1733),(27,2144),(-18,2777),(-206,3186),(-423,3631)],132,'FFE3AC',.42)
-    for k,(x,y) in enumerate([(173,620),(689,526),(1314,478),(1708,420),(1785,1036),(-1514,1892),(-1198,1883),(-307,1763),(342,2157),(1464,2208),(-1403,3293),(-1310,2995),(56,3404),(24,3245),(1297,3186),(1639,3115),(1550,2878)]):
-        section('Orchard '+str(k//3))
-        disc(x,y,200,155,.49,'93CC5F',36,.11)
-        tree(x,y,252+27*(k%4),['8BC234','A3C83F','F4B636','59B255'][k%4],(k+1)%4)
-        bush(x+99,y+94,59,'79B845');plant(x-98,y+41,1.5,'4FA452',cream)
-    for i in range(15):
-        section('Far shore / hills '+str(i//4))
-        x=-2500+i*331
-        orb(x,-329,-84,451,353,rng.randint(346,669),['5FB36E','69BB63','98C954'][i%3],16)
-        tree(x+79,114,285+28*(i%3),'73AF3F',2 if i%3 else 1)
-    for i in range(56):
-        section('Wayside '+str(i//8))
-        x=rng.uniform(-1466,1702);y=rng.choice([rng.uniform(3490,3580),rng.uniform(1859,2077),rng.uniform(231,418)])
-        plant(x,y,rng.uniform(.7,1.2),'63AF53',cream if i%2 else gold)
-    # Short piers with accessible decks.
-    section('Riverfront / boat landing')
-    for x in (-425,1063):
-        for k in range(14):
-            box(x,3595+20*k,-3,166,19,11,'D98A5A' if k%2 else 'E2905D',2)
-        for s in (-1,1):
-            for k in range(4):
-                rod((x+s*77,3600+82*k,-28),(x+s*77,3600+82*k,24),10,'995338')
-                disc(x+s*77,3600+82*k,10,10,25,'FFCB80',12)
-        for a,b in [(132,164),(-138,36)]:
-            orb(x+a,3624+b,-20,35,79,22,'974E33',16)
-            orb(x+a,3624+b,-16,30,69,20,'EB9956',16)
-            box(x+a,3624+b,5,53,14,5,'FFCE7C',2)
+    box(0,2500,-55,27000,24000,69,'44B3CF')
+    box(0,1030,-42,11300,11140,83,'BADC6A',20)
+    # Canal meanders from the hills through both bridges to the quay.
+    river([(220,225),(430,227),(614,228),(679,235),(701,265),(699,334),
+           (710,367),(766,378),(861,383),(914,405),(932,441),(938,537),
+           (944,617),(959,685),(1011,715),(1164,719),(1286,715),(1331,691),
+           (1339,651),(1315,562),(1281,439),(1238,334),(1231,273),(1264,241),(1373,233),(1730,233)])
+    river([(805,-100),(787,61),(710,142),(707,164),(737,183),(797,169),(840,141),(930,124),(1070,127),(1174,148),(1208,194),(1236,249)],181)
+    for i,p in enumerate(crossings):crossing(*p,i==3)
+    section('Lanes and greens')
+    for u,v,w,d in [(956,244,243,78),(1001,295,202,49),(803,437,110,89),(402,486,210,70),(374,636,209,50),(1207,665,97,23)]:
+        disc(*at(u,v),w*SX,d*SY,.04,'CBE279' if u%2 else 'F7DBA2',60,.023)
+    road([(330,418),(423,430),(518,425),(574,410),(638,375)],132,.44)
+    road([(0,527),(163,516),(289,520),(408,519),(568,489),(634,426),(669,348),(587,323),(417,318),(310,274)],195)
+    road([(371,143),(455,158),(566,178),(649,197),(699,212),(735,223),(742,268),(755,327)],149,.41)
+    road([(601,338),(643,339),(699,334),(782,330),(852,294),(1003,293),(1141,294),(1190,334),(1238,334),(1295,333)],178,.46)
+    road([(321,519),(410,490),(509,487),(577,452),(639,394)],139,.49)
+    road([(661,338),(625,458),(612,537),(594,619),(582,696)],174,.48)
+    road([(610,521),(741,528),(842,531),(938,537),(1047,536),(1145,532)],146,.49)
+    road([(1153,296),(1180,337),(1194,404),(1227,474),(1240,503)],140,.51)
+    road([(66,696),(258,696),(603,696),(789,696),(855,700),(916,743),(1165,743),(1374,743),(1723,743)],173,.52)
+    road([(1302,235),(1271,283),(1295,363),(1355,551),(1416,742)],159,.53)
+    road([(1164,682),(1164,719),(1164,780)],167,.57)
+    road([(464,698),(464,773)],131,.58)
+    road([(782,325),(776,351),(740,349),(699,334)],118,.56)
+    road([(773,387),(770,421),(751,451),(769,489),(799,527)],110,.31)
+    road([(501,511),(535,529),(584,535),(621,524)],139,.48)
+    road([(355,554),(387,592),(529,610),(589,613)],107,.41)
+    road([(953,531),(962,506),(964,467),(962,431)],128,.46)
+    for j,(u,v) in enumerate([(660,321),(743,346),(884,519),(964,520),(1175,686),(1118,743),(1217,370),(1261,302),
+              (631,376),(538,488),(1022,365),(1210,439),(642,487),(718,489),(802,476),(1001,685),(903,615),(420,594),(199,570),(1105,301),(651,711),(1257,683),(1299,682),(1328,455)]):
+        section('Beside the road '+str(j//6))
+        x,y=at(u,v)
+        for k in range(4):
+            bush(x+19*k,y+32*sin(4*k),24+6*k,['5FA04A','9AC438','AA83BE','81AE45'][k],k==3)
+        for k in range(4):plant(x-15+k*23,y+53+6*cos(2*k),.61+.22*(k%2),'62A82B',cream if k%2 else 'FC8774')
+    for i,(u,v) in enumerate([(122,47),(230,61),(185,90),(649,125),(768,136),(854,94),(1070,62),(1148,85),(1430,174),(1540,86),(1618,155),(297,58),(321,15),(401,9),(482,11),(600,62),(674,75),(880,82),(983,99),(1076,87),(1290,68),(1383,127),(1470,90),(1565,142),(1621,81),(1247,167),(521,275),(431,272),(622,270),(976,401),(682,438),(1079,499),(1198,407),(1229,452),(1266,556),(1382,644),(237,534),(70,671),(114,669),(279,376),(93,481),(182,439),(211,240)]):
+        section('Orchard '+str(i//4))
+        x,y=at(u,v)
+        tree(x,y,252+27*(i%4),['8BC234','A3C83F','F4B636','59B255'][i%4],(i+1)%4)
+        bush(x+92,y+74,49,'79B845');plant(x-87,y+46,1.15,'4FA452',cream)
+    section('Western hills')
+    for u,v,r,h in [(93,246,618,980),(32,375,491,722),(215,253,409,627),(185,441,427,601)]:
+        x,y=at(u,v);orb(x,y,-143,r,r*1.52,h,'51A85F' if u%2 else '64B14E',28)
+        block(x,y,r+11,r*1.5);sight(x,y,r,h)
+    for j in range(7):
+        section('Far shore '+str(j))
+        for i in range(6):
+            x=-5400+(j*6+i)*270
+            orb(x,-2139,-57,386,360,rng.randint(351,689),['5FB36E','69BB63','98C954'][i%3],16)
+            tree(x+79,-1500,256+28*(i%3),'73AF3F',2 if i%3 else 1)
+    section('Nanu garden / paddy')
+    for u,v,w,d,c in [(779,252,51,63,'FBD84B'),(1374,312,122,98,'FBE04F'),(1560,312,218,98,'A1D167'),
+                       (1435,423,150,94,'97C656'),(1596,423,158,94,'FFDA41'),(1468,543,92,139,'F4A28E'),
+                       (1596,543,153,139,'85BF5A'),(1487,676,83,89,'B2D966'),(1604,683,132,103,'FEDA3C')]:
+        x,y=at(u,v)
+        box(x,y,-5,w*SX,d*SY,13,c,6)
+        for i in range(7):
+            for j in range(8):
+                X=x+(i-3)*w*.72+8*sin(j);Y=y+(j-3.5)*d*1.18+5*cos(i)
+                for s in [-1,0,1]:orb(X+s*11,Y,16,6,4,21,'F8EF89' if c[0]=='F' else '64A442',6,t=s*34)
+def building(u,v,w,d,stories,front,roof,style=0,label='Home'):
+    x,y=at(u,v)
+    section(label+' '+str(u))
+    block(x,y,w/2+13,d/2+15);contact(x,y,w*1.68,d*1.63)
+    H=stories*119+42
+    sight(x,y,w*.56,H+80)
+    for i in range(stories):
+        z=i*119
+        box(x,y,z+78,w,d,156,front,10)
+        box(x,y,z+13,w+7,d+7,23,cream,6)
+        for s in [-1,1]:
+            # Recessed shutters and lintels on three sides.
+            for r in [0,1]:
+                X=x+s*(w*.5+3 if r else w*.31);Y=y+(0 if r else d*.5+4)
+                for j,c in enumerate([cream,'71B8CE']):
+                    box(X+s*j*5*r,Y+5*j*(1-r),z+93,38-10*j if not r else 9,9 if not r else 51-11*j,51-10*j,c,3)
+                box(X,Y,z+64,48 if not r else 12,12 if not r else 61,8,cream,3)
+        box(x,y,z+152,w+26,d+26,18,roof,7)
+        if i+1<stories:
+            box(x,y+d*.54,z+165,w+13,8,8,cream,3)
+            for n in range(8):box(x+(n-3.5)*w/7,y+d*.54,z+150,4,6,32,cream)
+    if style==0:
+        for sign in [-1,1]:
+            co=sign*w*.25
+            a=Vector((x,y,H+66));b=Vector((x+co*2+sign*17,y,H-1))
+            # Pitched front gable with a solid triangular face.
+            for dy in [d*.5,-d*.5]:
+                mesh([((x,y+dy,H+63),(0,1,0)),((x-w*.5,y+dy,H-12),(0,1,0)),((x+w*.5,y+dy,H-12),(0,1,0))],[0,1,2],front)
+            rod(a+Vector((0,d*.53,0)),b+Vector((0,d*.53,0)),8,roof)
+            A=a+Vector((0,d*.56,0));B=b+Vector((0,d*.56,0))
+            N=(.4*sign,0,.82)
+            mesh([(p,N) for p in [A,B,A-Vector((0,1.12*d,0)),B-Vector((0,1.12*d,0))]],[0,1,2,1,2,3],roof)
+    else:
+        box(x,y,H+8,w+22,d+23,28,roof,13)
+        box(x,y,H+29,w-27,d-23,21,roof,10)
+    Y=y+d/2
+    for j,c in enumerate([cream,'39A9B1' if u%3 else 'E67B37']):
+        box(x,Y+4+5*j,41,72-15*j,12,82,c,4)
+        orb(x,Y+4+5*j,81,36-7.5*j,6,36-7.5*j,c,18)
+    orb(x+18,Y+17,52,4,4,4,gold,8)
+    box(x,Y+21,4,93,47,8,'F0C892',3)
+    if u==775:
+        for i in range(3):box(x,Y+7,H+5+i*21,235-72*i,22,37,'FFCC35',6)
+        box(x,Y+19,141,149,21,38,'F67358',6)
+        orb(x,Y+27,188,24,9,24,'74BCD6',16)
+        for i in range(9):orb(x+(i-4)*16,Y+31,140,4,4,4,'FFF5B1',8)
+    if u==1159:
+        for w,h in [(15,51),(51,15)]:box(x,Y+12,165,w,17,h,'E96951',4)
+    if label=='Bazar':
+        for i in range(9):box(x+(i-4)*w/9,Y+24,127,w/9,56,19,roof if i%2 else cream,6)
+        for s in [1,-1]:
+            box(x+s*w*.35,Y+35,31,w*.26,48,60,'9D543D',6)
+            for j in range(3):orb(x+s*w*.35+(j-1)*15,Y+35,67,9,8,9,[gold,'8CB53C','FF7851'][j],10)
+def village():
+    colors=['F96755','67C1D4','6BBE86','FFCD49','EB85BC','7278C7','AC99DB','FFD68B']
+    # Measured centres and silhouettes of the little town neighbourhoods.
+    plots=[
+        (841,351,168,157,1,6,1),(905,348,245,164,1,7,0),(987,348,177,151,1,7,1),
+        (1047,352,165,146,1,2,3),(1110,332,238,142,1,1,1),
+        (989,429,157,153,1,2,3),(1051,408,249,165,2,2,4),(1130,427,264,194,3,6,5),
+        (1015,489,329,186,2,3,0),(1140,494,183,122,1,7,0),
+        (1051,558,171,163,1,1,3),(1121,560,268,139,1,2,1),
+        (1017,595,167,151,1,0,0),(1063,654,306,258,3,4,1),
+        (1159,657,296,243,1,2,2),(1249,664,302,224,2,5,3),
+        (1270,594,119,117,1,0,5),(1275,617,128,106,1,5,0),
+        (796,552,298,151,1,7,0),(689,548,253,158,1,0,5),
+        (664,584,153,118,1,6,5),(666,610,205,162,1,7,0),
+        (692,654,253,196,1,1,5),(775,650,336,237,1,3,3),
+        (859,585,186,212,1,4,0),(855,649,184,193,1,1,5),
+        (293,565,202,181,1,1,0),(353,570,286,191,1,6,5),
+        (460,580,168,118,1,7,5),(554,582,228,153,1,1,5),
+        (195,651,395,180,1,7,3),(281,652,261,171,1,2,0),(360,654,277,191,1,6,4),
+        (463,648,548,209,1,4,3)]
+    for u,v,w,d,n,f,r in plots:
+        label={775:'Mayapur theatre',1159:'Dr Fox clinic',1063:'Library',195:'Monkeymia shop'}.get(u,'Bazar' if v>640 and u<550 else 'Home')
+        building(u,v,w,d,n,colors[f],colors[r],int((n>1 and u!=905) or label=='Bazar' or u in (1110,775,195,360)),label)
+    x,y=at(558,656)
+    section('Letter box')
+    box(x,y,44,56,53,89,'E79123',8)
+    box(x,y,88,68,61,15,gold,7)
+    box(x,y+25,61,36,6,8,'AB4135')
+    block(x,y,42)
+def fair():
+    x,y=at(798,441)
+    section('Mayapur Mela / frame')
+    for s in (-1,1):
+        for dx in (-110,110):
+            rod((x+dx,y+s*55,1),(x,y+s*55,244),12,'287892')
+        rod((x-123,y+s*55,6),(x+123,y+s*55,6),10,'C27636')
+    rod((x,y-68,244),(x,y+76,244),21,'FFA554')
+    block(x,y,139,77);contact(x,y,492,192)
+    section('Wheel')
+    for r in [180,200]:
+        curve([(x+r*cos(i*pi/32),y,244+r*sin(i*pi/32)) for i in range(65)],6,'479BCC')
+    for i,(a,b) in enumerate(rings(8)):
+        rod((x,y,244),(x+200*a,y,244+b*200),5,'4BA1C5')
+    orb(x,y+64,244,33,19,33,'FB886A')
+    for i,(a,b) in enumerate(rings(8)):
+        section('Gondola '+str(i))
+        X=x+200*a;Z=244+200*b
+        c=['FFCB31','F887A9','FF955C','5AD2BD'][i%4]
+        orb(X,y,Z-18,36,26,17,c,14)
+        box(X,y,Z+20,70,49,10,c,5)
+        for dx in (-28,28):rod((X+dx,y,Z-17),(X+dx,y,Z+20),2,cream)
+    for i,(u,v) in enumerate([(721,438),(760,464),(871,444),(688,502),(746,497),(870,493)]):
+        x,y=at(u,v);section('Mela stall '+str(i))
+        c=['EB88AD','FFB923','FBB937','F4BC36','64BECE','ED8BBF'][i]
+        block(x,y,101,76);contact(x,y,298,216)
+        if i==5:
+            vase(x,y,0,[(79,0),(92,12),(96,28),(94,39),(76,43)],gold)
+            for j in range(12):
+                a,b=ring(j,12);f,g=ring(j+1,12)
+                mesh([((x+a*94,y+b*94,109),(a,b,.6)),((x+f*94,y+g*94,109),(f,g,.6)),((x,y,192),(a,b,.6))],[0,1,2],cream if j%2 else c)
+                if j%2:rod((x+a*69,y+b*69,33),(x+a*69,y+b*69,122),3,gold)
+            orb(x,y,193,8,8,8,gold)
+        else:
+            box(x,y,31,179,110,63,c,7)
+            box(x,y,63,192,123,9,cream,3)
+            for dx in (-78,78):rod((x+dx,y,64),(x+dx,y,153),5,'BD6E41')
+            for j in range(9):
+                box(x+(j-4)*22,y,151,22,127,24,cream if j%2 else c,6)
+                orb(x+(j-4)*22,y+57,142,11,8,17,cream if j%2 else c,10)
+            for j in range(5):orb(x+(j-2)*27,y+35,81,13,13,14,['EB5145','8DC446','FFBC3B'][(i+j)%3],10)
+            if not i:
+                for j in range(5):
+                    rod((x-81,y,91),(x-149+j*26,y,190+j%3*28),1,cream)
+                    orb(x-149+j*26,y,190+j%3*28,17,17,24,['FE9A7E','6BCAC8','FDA343'][j%3])
+def palace():
+    section('Kumira / palace')
+    x,y=at(415,357);block(x,y,677,482);contact(x,y,1642,1241);sight(x,y,615,724)
+    wall='F78473';tile='F96457'
+    box(x,y,205,1190,813,411,wall,39)
+    for s in [-1,0,1]:
+        X=x+s*370
+        z=415 if s else 527
+        r=185 if s else 244
+        box(X,y,z*.5,r*1.95,795,z,wall,19)
+        vase(X,y,z,[(r*.8,-14),(r+3,3),(r*1.05,33),(r,88),(r*.87,140),(r*.60,191),(r*.18,231),(9,254)],tile,32)
+        vase(X,y,z,[(r,4),(r*1.1,9),(r*1.1,17),(r,24)],'FFB597')
+        orb(X,y,z+267,14,14,21,cream)
+        for k in [-1,0,1]:
+            dx=X+85*k
+            box(dx,y+409,312,51,12,71,'FFBAA9',5)
+            orb(dx,y+409,345,25,7,33,'FFBAA9')
+    for i in (-1,1):
+        X=x+i*610
+        vase(X,y-143,0,[(77,0),(76,597),(97,612),(97,625),(75,645),(99,661),(94,717),(66,757),(11,807)],tile)
+        orb(X,y-143,814,14,14,21,cream)
+    for k,c in enumerate(['FFC5AE','D9544D','FFADA0']):
+        box(x,y+418+k*8,87,283-42*k,19,174,c,6)
+        orb(x,y+418+k*8,170,141-21*k,9,121-18*k,c,22)
+    for i in [-3,-2,2,3]:bush(x+i*135,y+435,83,'69AE52')
+def dock():
+    section('Quay')
+    # The boardwalk, school boat and two rowboats occupy the painted river edge.
+    for u,v,w,d in [(836,776,1850,44),(946,816,355,91)]:
+        x,y=at(u,v)
+        box(x,y,-10,w*SX,d*SY,29,'CB7453',9)
+        for k in range(int(w/6)):
+            X=x-w*SX/2+k*33.6
+            box(X,y,3,32.9,d*SY-2,4,['E6976D','E68E65','E18861'][k%3],1)
+    for u in range(0,1700,44):
+        x,y=at(u,860 if 771<u<1124 else 798)
+        rod((x,y,-75),(x,y,28),12,'9C5540');orb(x,y,28,12,12,5,'FFE2AB',8)
+    for u in [874,940]:
+        x,y=at(u,814);block(x,y,67,36)
+        box(x,y,31,119,52,8,'FFB56D',3)
+        for s in [-1,1]:box(x+s*48,y,18,9,47,32,'945439')
+    building(1047,814,218,202,1,'FCA981','E85950',0,'Ticket booth')
+    section('Sampan / boat school')
+    x,y=at(471,824)
+    orb(x,y,14,441,137,92,'FFBC2C',32)
+    for s in [-1,1]:
+        line3([(x+s*244,y,5,75),(x+s*361,y,64,54),(x+s*412,y,149,29),(x+s*394,y,203,5)],'FFD23B')
+    box(x,y,140,394,166,112,'4CAED4',15)
+    box(x,y,199,438,174,19,'F99764',7)
+    for dx in [-122,0,122]:
+        orb(x+dx,y+84,149,36,12,36,'F17669',20)
+        orb(x+dx,y+93,149,26,9,26,'A1F0E4',20)
+    rod((x,y,199),(x,y,694),9,'BF6940')
+    orb(x,y,451,179,15,209,'FFD3D7',30)
+    for j in [-1,1]:rod((x,y+18,404),(x+140*j,y+18,522),4,'EF92AF')
+    rod((x,y+17,191),(x,y+17,667),5,'F98286')
+    # Upper school deck, handrail, pennant and window awnings.
+    for dx in [-153,-93,93,153]:
+        rod((x+dx,y+48,196),(x+dx,y+48,269),7,'B36446',n=10)
+        orb(x+dx,y+48,269,9,9,9,cream,10)
+    box(x,y+48,239,368,12,10,'F7D07B',4)
+    box(x,y+47,263,373,15,14,'FFA95B',5)
+    box(x,y-14,220,244,54,40,'FFCB6D',12)
+    rod((x-159,y,196),(x-159,y,415),5,'AD5F3E')
+    mesh([((x-159,y,415),(0,1,0)),((x-244,y+19,392),(0,1,0)),((x-159,y,368),(0,1,0))],[0,1,2],'F35E53')
+    for X in [-167,0,166]:
+        rod((x+X,y+103,176),(x+X,y+103,197),6,'B96B41')
+    for u in [1226,1344]:
+        X,Y=at(u,817)
+        orb(X,Y,-12,158,69,39,'B95C39',18)
+        orb(X,Y,1,141,56,35,'FFAF68',18)
+        for a in [-1,1]:box(X+a*64,Y,36,22,102,9,cream,4)
+    for i in range(275):
+        x=rng.uniform(-5640,5500);y=rng.uniform(7000,8860)
+        disc(x,y,rng.uniform(13,77),rng.uniform(3,7),-19,'92E5EA',10)
+
 street()
 terrain()
+offset(-1470,-1580)
 mayabon()
+offset(1486,1260)
 yard()
+offset(-1240,1480)
 gate()
-interior(0,434,994,218,154,31)
-interior(1,1154,1250,201,125,31)
-interior(2,480,2970,261,150,0)
+offset()
+village()
+fair()
+palace()
+dock()
+for i,(x,y,w,d,a) in enumerate([(434,994,218,154,31),(1154,1250,201,125,31),(1966,4230,261,150,0)]):
+    sight(x,y,w+58,[418,399,326][i])
+    interior(i,x,y,w,d,a)
 # Split batches by landmark so Unity frustum-culls them independently.
 with open(os.path.join(out,'Mayapur.bytes'),'wb') as raw, gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0,compresslevel=3) as f:
-    f.write(b'MW3D')
-    for rows in [blocks,contacts]:
+    f.write(b'MW3C')
+    for rows in [blocks,sights,contacts]:
         f.write(struct.pack('<i',len(rows)))
         for row in rows:f.write(struct.pack('<%df'%len(row),*row))
     f.write(struct.pack('<i',len(batches)))
