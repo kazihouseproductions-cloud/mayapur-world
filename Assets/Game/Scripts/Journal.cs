@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// All drawing and hit tests share the same plate coordinates, including on wide phones.
+// The HUD uses a landscape reference canvas. Project() tracks the 3D world.
 public partial class AfterTheRain
 {
     static readonly Color Cream=Stage.Colour("FFF9E8"), Ink=Stage.Colour("234637"), Gold=Stage.Colour("FFCA4F"),
@@ -101,11 +101,12 @@ public partial class AfterTheRain
     {
         if(mode==ViewMode.Map) return "Tap a friend to visit.";
         if(messageTime>0) return message;
+        if(Town.Inside(state.feet)>=0) return "Walk back through the door to go outside.";
         if(Here==Place.Lane)
         {
             if(state.guest) return "Everyone came to tea! Race a boat?";
             if(state.boatsSailed==0) return "Tap a paper boat to send it sailing.";
-            if(state.Next==Place.Forest) return "Find Chiku on the map.";
+            if(state.Next==Place.Forest) return "Look for Chiku across the bamboo bridge.";
             return state.Next==Place.Yard?"Show Baagh your "+state.Motif+".":"Tea is waiting in the garden!";
         }
         if(Here==Place.Forest)
@@ -134,7 +135,7 @@ public partial class AfterTheRain
         bool brief=mode==ViewMode.Play && messageTime<=0 && clock>hintUntil;
         int who=mode==ViewMode.Map ? (int)state.Next :
             messageTime>0 ? speakerId : (int)Here;
-        string name=mode==ViewMode.Map ? Paths.Names[who] : Paths.Names[(int)Here];
+        string name=mode==ViewMode.Map ? Town.Names[who] : Town.Names[(int)Here];
         float w=Mathf.Min(1035,Mathf.Max(365,hintStyle.CalcSize(new GUIContent(sentence)).x+135));
         guidance=new Rect(32,29,brief?94:w,94);
         Panel(guidance,Cream);
@@ -155,26 +156,27 @@ public partial class AfterTheRain
 
     void Hints()
     {
+        if(Town.Inside(state.feet)>=0)return;
         if(Here==Place.Forest)
         {
             for(int i=0;i<3;i++)
             {
-                var m=Paths.Marks[i];
+                var m=Motif(i);
                 if(state.pattern==i) Ring(m,64,Cream,4);
                 Beacon(m);
             }
         }
         if(Here==Place.Yard && !state.printed)
         {
-            if(state.paint<0) for(int i=0;i<3;i++) Beacon(RainProps.Bowls[i]+new Vector2(0,-35));
-            else if(state.pattern>=0) Beacon(Pot+new Vector2(0,-83));
+            if(state.paint<0) for(int i=0;i<3;i++) Beacon(Project(Bowl(i),16));
+            else if(state.pattern>=0) Beacon(Project(Pot,60));
         }
         if(Here==Place.Garden)
         {
-            if(state.HasGift || state.brought && state.seated && !state.guest) Beacon(Table+new Vector2(0,-75));
-            else if(state.brought && !state.seated) Beacon(Pillow+new Vector2(0,-27));
+            if(state.HasGift || state.brought && state.seated && !state.guest) Beacon(Project(Table,74));
+            else if(state.brought && !state.seated) Beacon(Project(Pillow,14));
         }
-        if(Here==Place.Lane && state.boatsSailed==0) Beacon(props.BoatPoint(0)+new Vector2(0,-39));
+        if(Here==Place.Lane && state.boatsSailed==0) Beacon(Project(props.BoatPoint(0),32));
         bool next=Here!=state.Next && (!state.guest || state.HasGift || !state.printed) && (Here!=Place.Lane || state.boatsSailed>0);
         if(next || highlight>clock)
         {
@@ -187,34 +189,39 @@ public partial class AfterTheRain
                 float t=1-burstTime/.85f;
                 float theta=i*2.4f;
                 var d=new Vector2(Mathf.Cos(theta),Mathf.Sin(theta));
-                Spark(burstAt+d*(34+95*t)-Vector2.up*t*38,(1-t)*11+1,i%2==0?Gold:Cream);
+                Spark(Project(burstAt,burstHeight)+d*(34+95*t)-Vector2.up*t*38,(1-t)*11+1,i%2==0?Gold:Cream);
             }
         if(rippleTime>0)
         {
             var c=Cream;c.a=Mathf.Clamp01(rippleTime*2);
-            Ring(rippleAt,Mathf.Max(12,101-rippleTime*140),c,3);
+            Ring(Project(rippleAt),Mathf.Max(12,101-rippleTime*140),c,3);
         }
     }
 
     void DrawMap()
     {
-        float f=Mathf.SmoothStep(0,1,mapWeight);
+        float f=TravelAmount;
         var old=GUI.color;
-        GUI.color=new Color(1,1,1,f);
-        var matrix=GUI.matrix;
-        GUI.matrix=matrix*Matrix4x4.TRS(MapPosition,Quaternion.identity,Vector3.one*(1+(1-f)*.23f))*Matrix4x4.Translate(-MapPosition);
-        GUI.DrawTexture(new Rect(0,0,Stage.W,Stage.H),artwork[4]);
-        GUI.matrix=matrix;
-        if(f>.9f)
+        var center=Project(state.feet,36);
+        float reveal=f>=.5f ? 1 : 0;
+        float liftScale=Mathf.Lerp(2.24f,1,f);
+        // The same anchor and easing are used in both directions. No orbit reset.
+        var top=center-MapPosition*liftScale;
+        top.x=Mathf.Clamp(top.x,Stage.W*(1-liftScale),0);
+        top.y=Mathf.Clamp(top.y,Stage.H*(1-liftScale),0);
+        GUI.color=new Color(1,1,1,reveal);
+        GUI.DrawTexture(new Rect(top.x,top.y,Stage.W*liftScale,Stage.H*liftScale),townMap);
+        float markers=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.74f,1,f));
+        if(markers>0)
         {
-            for(int i=0;i<Paths.Pins.Length;i++)
+            GUI.color=new Color(1,1,1,markers);
+            for(int i=0;i<Town.Pins.Length;i++)
             {
-                Vector2 pos=Paths.Pins[i];
+                Vector2 pos=top+Town.Pins[i]*liftScale;
                 bool next=i==(int)state.Next;
                 if(next) Ring(pos,117,Cream,3);
                 Portrait(pos,i,103,next?Gold:Cream);
             }
-            Portrait(MapPosition,Player,86,Forest);
         }
         GUI.color=old;
     }
@@ -284,6 +291,18 @@ public partial class AfterTheRain
             Fill(new Rect(0,Screen.height-offset.y,Screen.width,offset.y),Ink);
         }
         clouds.Draw();
+        // Carry the visitor through the cloud opening. The world swaps to
+        // Little Town at full cover, avoiding a double image of the houses.
+        if(mapWeight>0 && lift==0)
+        {
+            GUI.matrix=canvas;
+            var colour=GUI.color;
+            float f=TravelAmount;
+            GUI.color=new Color(1,1,1,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.09f,.38f,f)));
+            Portrait(Project(state.feet,36),Player,Mathf.Lerp(49,86,f)+30*f*(1-f),Forest);
+            GUI.color=colour;
+            GUI.matrix=old;
+        }
         if(mode==ViewMode.Clouds && lift>.76f)
         {
             GUI.matrix=canvas;
@@ -311,7 +330,7 @@ public partial class AfterTheRain
         if(mode==ViewMode.Map && extraButton.Contains(p)) {Zoom(1);return true;}
         if(guidance.Contains(p))
         {
-            if(mode==ViewMode.Map) Tap(Paths.Pins[(int)state.Next]);
+            if(mode==ViewMode.Map) Tap(Town.Pins[(int)state.Next]);
             else {
                 hintUntil=clock+7;
                 highlight=clock+3;

@@ -77,7 +77,43 @@ def export(root, filename):
 
 for name in ['Sheela','Baagh','Chiku','Kumira']:
     export(bpy.data.objects[name],name)
+def shape_tail(root):
+    # One soft taper. The broad base grows out of the shorts just under the
+    # pack and curves upwards clear of the heels. No ball on the tip.
+    original=next(o for o in root.children if o.name.startswith('Otter tail'))
+    cocoa=original.active_material
+    for obj in root.children:
+        if obj.name.startswith(('Otter tail','Tail tip')):
+            obj.hide_render=True
+    controls=[Vector(p) for p in [(.030,.002,.079),(.077,.000,.063),
+                                   (.121,.005,.065),(.135,.018,.127)]]
+    a,b,c,d=controls
+    v=[];indices=[]
+    rings=26;count=16
+    for j in range(rings+1):
+        t=j/rings;u=1-t
+        center=u**3*a+3*u*u*t*b+3*u*t*t*c+t**3*d
+        tangent=(u*u*(b-a)+2*u*t*(c-b)+t*t*(d-c)).normalized()
+        side=tangent.cross(Vector((0,1,0))).normalized()
+        other=tangent.cross(side)
+        r=(.033-.015*t)*math.sqrt(max(0,1-max(0,(t-.81)/.19)**2))
+        for k in range(count):
+            angle=k*math.tau/count
+            v.append(center+r*(side*math.cos(angle)+other*math.sin(angle)*.89))
+            if j:
+                prev=(j-1)*count
+                i=prev+k;m=prev+(k+1)%count
+                indices.append((i,m,m+count,i+count))
+    mesh=bpy.data.meshes.new('Soft tapered tail')
+    mesh.from_pydata(v,[],indices)
+    mesh.update()
+    tail=bpy.data.objects.new('Otter tail | curved',mesh)
+    bpy.context.scene.collection.objects.link(tail)
+    tail.parent=root
+    mesh.materials.append(cocoa)
+
 otter=bpy.data.objects['Visiting friend']
+shape_tail(otter)
 export(otter,'Visitor')
 # The scale reference shows the visitor from behind. Add a second forward pose
 # for southbound walking, keeping the nose and smile on opposite cheeks.

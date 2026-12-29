@@ -15,7 +15,7 @@ public static class GameplayBuild
     const string Earlier="Assets/InteractionPrototype/Interaction Prototype.unity";
     static readonly string[] scenes={Scene, Earlier};
     static string Output => Environment.GetEnvironmentVariable("MAYAPUR_OUTPUT") ??
-        Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","Gameplay builds"));
+        Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","3D Playtest"));
 
     public static void Prepare()
     {
@@ -31,14 +31,15 @@ public static class GameplayBuild
         controller.view.farClipPlane=7000;
         controller.surface=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Stage.shader");
         controller.footprint=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Game/Footprint.shader");
-        controller.artwork=new[]{"lane","forest","yard","tea","town"}.Select(Plate).ToArray();
+        controller.townMap=Plate("town");
+        controller.scenery=AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/World/Mayapur.bytes");
         controller.figures=new[]{"Sheela","Chiku","Baagh","Kumira","Visitor","VisitorFront"}
             .Select(n=>AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Actors/"+n+".bytes")).ToArray();
-        if(controller.figures.Any(f=>!f)||!controller.surface||!controller.footprint)
+        if(controller.figures.Any(f=>!f)||!controller.scenery||!controller.surface||!controller.footprint)
             throw new BuildFailedException("Missing game assets.");
         EditorSceneManager.SaveScene(scene,Scene);
         EditorBuildSettings.scenes=scenes.Select(s=>new EditorBuildSettingsScene(s,true)).ToArray();
-        PlayerSettings.productName="Mayapur World - After the Rain";
+        PlayerSettings.productName="Mayapur World - Explore in 3D";
         PlayerSettings.companyName="Ogopogo Studios";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
         PlayerSettings.defaultScreenWidth=1344;
@@ -87,7 +88,7 @@ public static class GameplayBuild
         PlayerSettings.Android.targetSdkVersion=AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures=AndroidArchitecture.ARM64;
-        Build(BuildTarget.Android,"Mayapur-After-the-Rain.apk");
+        Build(BuildTarget.Android,"Mayapur-Explore-3D.apk");
     }
 
     static void Build(BuildTarget platform,string path)

@@ -18,14 +18,16 @@ Will a child still want to play after the story ends? Watch for a second boat ra
 
 ## Scope
 
-This is a test of what happens between two friends and a child’s creation. The four locations have fixed illustrated backgrounds with walkable ground and live 3D characters and objects. The map connects the locations. Buildings, plants, the puddle, bridge, tea table and scenery are part of the illustration. The visitor, four friends, boats, brush, paint bowls, bench, pot and movable cushion are 3D. A child can walk on the marked ground and change these props. The artwork cannot be orbited. The first interaction scene retains the larger greybox town, farm, kitchens, stairs and Supper at Nani’s as a separate test. Their inventory is independent.
+The lane, Mayabon, pottery yard, palace garden and riverfront share one 3D ground plane. You can walk between them without opening the map. Tap the doors at the two houses on the lane and at Baagh’s green house, or walk through the doorways. Each house opens to a furnished ground floor. Its roof and two nearest walls lift out of view. The stream is crossed on the bamboo deck. The river, walls, trunks and substantial furniture bound movement. Smaller plants and the shallow puddle are passable.
+
+The illustrated overview is a reference to the wider town. Four places are playable. Distant landmarks such as the Ferris wheel and the school boat are map art. The palace visit covers its gate, fountain and garden. The older greybox scene retains its own farm, kitchens, upstairs and Supper at Nani’s.
 
 ## Try it
 
 1. Tap a paper boat on the lane. It glides away. Tap it again to send it back. The races are optional.
-2. Tap the folded map in the upper right and choose Chiku in the hills. Cross the bridge and tap a leaf, flower or firefly. Change your mind as often as you like.
-3. On the map, choose Baagh by the houses at lower left. Tap a paint bowl, then tap the pot. You can paint before going to the forest, but you need a pattern to finish the print.
-4. Choose Kumira by the palace. Tap the tea table to bring out the pot. Tap the spare coral cushion, then the teapot. Baagh comes through the arch and recognizes the pattern. The fifth friend has made room for someone who helped.
+2. Follow the lane left to the pond. Walk north across the bamboo bridge to Mayabon and tap a leaf, flower or firefly. You can change your mind. The four portraits on the overview are optional shortcuts.
+3. Return over the bridge, pass through the palace gate and follow the path southeast to Baagh’s green house. Choose a paint bowl and tap the pot. Painting is possible at any time. Printing needs a forest pattern.
+4. Return to Kumira’s garden by the pink arch. Tap the tea table to bring out the pot. Tap the spare coral cushion, then the teapot. Baagh joins the gathering and recognizes the pattern. The child has made a place for a friend who helped.
 5. Revisit Mayabon, try a different pattern and make a second gift. The old pot stays in the garden until the new one arrives. The guest keeps his seat. Return to Sheela to play with the boats again.
 
 ## Controls
@@ -42,14 +44,17 @@ The gold ring suggests a next stop. Tap the hint portrait to reopen a tucked-awa
 
 ## How the project fits together
 
-The new scene is `Assets/Game/After the Rain.unity`. It stores the stage camera, game component, shaders, backgrounds and mesh references. Press Play to assemble the stage. Scene view before Play contains the setup objects only.
+Open `Assets/Game/After the Rain.unity` and press Play. The bootstrap objects load the town and actors. In the Hierarchy, expand **After the Rain → Mayapur • streets and homes**. Select a mesh and press F in Scene view to inspect it from any angle while the gameplay camera stays in place.
 
 | File under Assets/Game | Responsibility |
 | --- | --- |
 | Scripts/AfterTheRain.cs | Loads local progress, connects the stage, reads shared controls and moves the visitor. Handles zoom, audio, portrait capture and pause. |
-| Scripts/Outing.cs | Small set of saved choices and rules. Paths defines walkable areas, map positions and activity coordinates. |
+| Scripts/Outing.cs | Saved choices, gifts and story rules. |
+| World/Mayapur.bytes and Scripts/Town.cs | Street, interiors, palace gate, trees, water and props. Reads the Blender export and coordinates cutaways, contact shadows, blocks, deck height and map destinations. |
+| Scripts/WalkingGrid.cs | Direct, sliding movement and tap routing around solid shapes. Checks the segment between cells before accepting a move. |
+| Scripts/ExploreCamera.cs | Follow framing, ground projection and reversible zoom. |
 | Scripts/Activities.cs | Tap areas, approach points, friend responses, paper boat selection, placing the cushion and Baagh joining tea. |
-| Scripts/FriendModel.cs | Imports the study meshes, anchors feet to the illustration and animates the visitor’s limbs, tails and reactions. |
+| Scripts/FriendModel.cs | Reads model meshes, anchors feet to the town and moves the limb and tail pivots. |
 | Scripts/RainProps.cs | Builds the folded boats, bench, paint dishes, pot, stamps and flower cushion. |
 | Scripts/Journal.cs | Hint, portrait, map, cloud settings and feedback drawing. |
 | Scripts/Playthrough.cs | Opt-in standalone test. Uses a separate save. |
@@ -59,11 +64,13 @@ The old `SimpleTouchControls` supplies pointer tracking, taps, pinch thresholds,
 
 ### Saving and friend memory
 
-Local PlayerPrefs key `Mayapur.Rain.1` holds the current stop, walking position, boat count, discovered shape, chosen paint, print, delivered pot, seat, guest and settings. Each completed action saves immediately. A walk saves after settling or leaving the app. Friends use these choices in authored responses. No online profiles, account, microphone or learning model is involved. The pot travels automatically. There is no general backpack screen in this outing.
+Local PlayerPrefs key `Mayapur.Town.1` holds the current stop, walking position, boat count, discovered shape, chosen paint, print, delivered pot, seat, guest and settings. Each completed action saves immediately. A walk saves after settling or leaving the app. Friends use these choices in authored responses. No online profiles, account, microphone or learning model is involved. The pot travels automatically. There is no general backpack screen in this outing. The earlier image-based version used different local coordinates. Its original save stays separate.
 
 ### Visual alignment
 
-The 1672 × 941 plates sit behind an orthographic camera. Screen coordinates refer to foot positions in that artwork. The projection uses the scale study’s 31° azimuth and 27° elevation. The exporter applies azimuth to the meshes, and the Unity camera supplies elevation. Set the walk bounds in Paths when changing plates. Wider or taller screens have margins to keep taps and faces registered. The map links four authored stops. Its only movement is the transition between zoom levels. A location changes when a destination is selected.
+The gameplay camera is orthographic at a 27° elevation. The Blender exporter applies the 31° azimuth to the models, preserving their asymmetrical faces. The camera follows the visitor and eases closer at the pottery bench and tea table. Nearby roofs or foliage open a small sight line around the player. Friend size stays constant in the world.
+
+Zoom takes about 0.91 seconds at full speed. Position and tilt follow the same curve in both directions. The camera rises to 43° and the visitor’s portrait travels to the district pin. Clouds cover the switch to the Little Town illustration. Reversing mid-zoom retraces the curve. The map cancels a pending walk. Closing it without selecting another destination restores the same ground position.
 
 | Model | Standing height relative to Sheela |
 | --- | --- |
@@ -73,19 +80,20 @@ The 1672 × 941 plates sit behind an orthographic camera. Screen coordinates ref
 | Kumira with crown | 1.078 |
 | Visiting friend | 1.000, provisional |
 
-The camera stays on the designed side of each face. Characters keep the study poses and use procedural movement. The visitor switches between a backpack pose and a forward pose. Dialogue, guest movement and character acting are prototype cues. The reference art is described in [Art sources](Art-Sources.md).
+The camera stays on the designed side of each face. Characters keep the study poses and use procedural movement. The visitor switches between a backpack pose and a forward pose. The visiting otter has a shorter, continuous tapered tail with a lifted tip and restrained sway. Dialogue, guest movement and character acting are prototype cues. The reference art is described in [Art sources](Art-Sources.md).
 
 ### Builds and verification
 
-Use Unity 6000.5.7f1 with the Input System and Universal Render Pipeline already pinned in Packages. The menu **Mayapur → Build Windows playtest** makes a standalone player. The Android counterpart uses Android Build Support, SDK, NDK and OpenJDK. Switch the project to Android before using the Android build command. The old Android Playtest profile overrides the scene list for the greybox. Use the gameplay build command for this episode. Output defaults to the sibling folder `Gameplay builds`. Override it with `MAYAPUR_OUTPUT`.
+Use Unity 6000.5.7f1 with the Input System and Universal Render Pipeline already pinned in Packages. The menu **Mayapur → Build Windows playtest** makes a standalone player. The Android counterpart uses Android Build Support, SDK, NDK and OpenJDK. Switch the project to Android before using the Android build command. The old Android Playtest profile overrides the scene list for the greybox. Use the gameplay build command for this episode. Output defaults to the sibling folder `3D Playtest`. Override it with `MAYAPUR_OUTPUT`.
 
 The meshes are ready to use. To export from the original scale study again, run Blender 4.3 from the project root with the supplied `Tools/export_friends.py` and an external copy of `Mayapur-friends.blend`. The original study is left untouched.
 
 ```text
 blender -b "path/to/Mayapur-friends.blend" -P Tools/export_friends.py -- Assets/Game/Actors
+blender --factory-startup -b "path/to/Mayapur-friends.blend" -P Tools/build_town.py -- Assets/Game/World
 ```
 
-For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Add `-checkSupper` to a separate run to verify the original player and supper quest can load. Keep the player window visible for graphics checks.
+For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Use `-walkTown` on a separate clean run for continuous walking, indoor cutaways, raised deck, pier and ground projection checks. Use `-checkSupper` on a separate run to verify the earlier scene. These two clean runs reset the test save, so run the resume test immediately after the story test. Keep the player window visible for graphics checks.
 
 ```powershell
 Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayapurTest "C:\Temp\RainQA" -logFile "C:\Temp\rain-first.log"' -Wait
@@ -96,26 +104,23 @@ Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayap
 
 | Goal | Evidence |
 | --- | --- |
-| Original work | The gameplay branch starts from the interaction prototype. Its first commit captures the local supper scene, portraits and map changes. The original scene file compares byte for byte with the source worktree. An extra player run loaded the original player and supper quest. |
-| Visual direction | Inspected the lane, Mayabon bridge, paint bench, tea table and Little Town view in the running Windows build. The map and all four backgrounds match the respective supplied or prepared source files. Fixed missing portraits and stray map icon strokes spotted in the first walkthrough. |
-| Controls and travel | The Windows route checks all four stops, a cancelled walk, settings, returning from the clouds and immediate travel by portrait. The latest map request supersedes twice-speed movement in this scene. The test checks that the position is unchanged after directional input and a blank tap. |
+| Original work | The greybox scene remains in the project. The legacy test checks the original player and supper quest. |
+| Visual direction | Inspect the street, bamboo crossing, three cutaways, paints, tea, visitor’s silhouette and zoom in actual player screenshots. Confirm that the only environment image referenced by the scene is Little Town. |
+| Controls and travel | Walk into three homes, travel behind the houses, cross the bamboo deck, pass through the palace arch, visit the yard and river pier and return home. Check that dragging and an empty tap leave the overview still. Test zoom reversal, portrait travel and the menu. |
 | One story and free play | The test tries an empty pot, changes from fireflies to leaves, paints a blue leaf pot, tries the cushion early, sets down the gift, makes a place and brings Baagh to tea. It checks that the boats remain playable. |
 | Persistent choices | A second process reloads tea with the original guest and pot. A coral flower pot replaces the first gift only after delivery. |
 
-The Windows standalone completed 39 route checks, 21 return-visit checks and 2 legacy scene checks. These include arrival and state assertions. They do not measure enjoyment or establish that a child can follow the interface independently.
+The Windows run passed 112 checks, with 44 for the connected town, 45 for the story and camera, 21 for returning to a saved outing and two for the earlier supper scene. The two map captures were byte-identical before and after input. These are automated checks of navigation and state. They do not measure enjoyment or a child’s ability to use the interface independently.
 
 ### Android playtest
 
-Tested the signed ARM64 APK on a dedicated Android 16 (API 36) emulator at 1280 × 720. The application ID is `com.ogopogostudios.mayapurworld.gameplay`. This allows the earlier prototype to stay installed. Android uses a single-sample render target. Requesting 4× multisampling against that target made the background and actors disappear on this emulator.
+The Android build targets arm64-v8a, Android 8 or later, with the application ID `com.ogopogostudios.mayapurworld.gameplay`. It updates the previous gameplay APK when signed with the same key. The earlier greybox app can stay installed independently. The Android player uses a single-sample target. An Android 16 emulator at 1280 × 720 displayed the 3D world and the short-tailed visitor. Touch tests included entering the lavender house, opening the stationary map, visiting Chiku, walking across the bridge to collect the leaf pattern and printing it in blue at Baagh’s. Captures before and after dragging and tapping empty map space were byte-identical.
 
-- An injected touch sailed a boat. A two-finger pinch opened the map and spreading returned to the same place. Map screenshots before and after a drag and a tap on an empty field were byte-identical.
-- Tapping Chiku, Baagh and Kumira visited their locations. This run chose the firefly motif and gold paint, brought the finished pot to tea, moved the cushion and invited Baagh.
-- After stopping and relaunching the app, the same pot, guest and cushion were still present. Dragging still moved the visitor in the garden. A second pinch reached the cloud menu. Continue returned to the map, and Sheela’s portrait opened the lane.
-- The player log reports a missing Google Play AssetPackManager class on startup. This standalone APK bundles the art locally. The tested route and relaunch worked without downloading anything. A store distribution using Play Asset Delivery would need a separate integration check.
+The emulator log reported a missing Google Play AssetPackManager class at startup. All assets are included in the APK and the tested interactions ran locally. A future Play Asset Delivery build would need its own integration and test.
 
 ### What remains for playtesting
 
 - Ask a child to choose a shape without naming the target. Observe whether the markers communicate where to tap.
 - Watch for whether the child recognizes their decoration at tea and finds the empty place.
 - Offer another visit with no instructions. Record what they want to do twice.
-- Test text size, touch targets and performance on a physical phone. Bangla dialogue, voiceover, character rigs, freely navigable 3D scenery and the wider open world are outside this build.
+- Test text size, touch targets and performance on a physical phone. Bangla dialogue, voiceover, full character rigs, upper floors and the remaining town landmarks are outside this build.

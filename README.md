@@ -1,8 +1,8 @@
 # Mayapur World | After the Rain
 
-Open this project with **Unity 6000.5.7f1**. Select **Assets/Game/After the Rain.unity**, press Play and click the Game view. The scene loads its artwork and 3D actors when play begins.
+Open this project with **Unity 6000.5.7f1**. Select **Assets/Game/After the Rain.unity**, press Play and click the Game view. The continuous 3D neighbourhood loads when play begins.
 
-Tap a boat. Open the folded map, visit Chiku in Mayabon, paint something with Baagh and take it to Kumira’s table. Try making room for a friend. Walk by tapping or dragging, or use the keyboard. Scroll or pinch to change the view. The overview is stationary. Tap a friend to jump straight there, or close the map to return to the same spot.
+Try the front doors. Walk left from the boats and cross the bamboo bridge to discover a pattern with Chiku. Walk back south toward the palace gate, follow the path to Baagh’s green house and make something for Kumira’s tea table. Try making room for a friend. Walk by tapping or dragging, or use the keyboard. Scroll or pinch to change the view. The overview is stationary. Tap a friend to jump straight there, or close the map to return to the same spot.
 
 [Playthrough, build instructions and test plan](docs/Gameplay-Prototype.md) · [Artwork and scale sources](docs/Art-Sources.md)
 
@@ -16,7 +16,7 @@ The previous scene is still included in this branch.
 2. Open `Assets/InteractionPrototype/Interaction Prototype.unity`.
 3. Press Play and click the Game view.
 
-Touch and drag anywhere in the world to move; tap nearby objects to interact. Mouse drag and click also work. Keyboard: WASD/arrows to move, E to interact, R to reset, H for help.
+Touch and drag anywhere in the world to move. Tap nearby objects to interact. Mouse drag and click also work. Use WASD or the arrow keys to move, E to interact, R to reset and H for help.
 
 Pinch, scroll, or use the +/- buttons to switch between the original close view, a front-facing overview of the larger world, and an above-cloud menu with **Continue** and **Settings**. Continue preserves the current play session.
 
@@ -24,6 +24,6 @@ Only in the older greybox scene, drag anywhere in the overview to move the visit
 
 Tap Chiku near the first farm to start Supper at Nani's. Grow four vegetables, pick four fruits and cook four meals. Tap the table in Nani's green house once per meal. Chiku, Nani, Friend 1 and Friend 2 sit down when all four plates are filled.
 
-See [the prototype guide](Assets/InteractionPrototype/README.md) for the scripts, camera stages, gameplay rules, and Inspector wiring. The camera orbits its focus during zooms; soft procedural clouds close over the world for the menu and part on Continue. This is the second enabled scene. Earlier Mayapur assets and scenes are retained in their original folders.
+See [the prototype guide](Assets/InteractionPrototype/README.md) for the scripts, camera stages, gameplay rules, and Inspector wiring. The camera orbits its focus during zooms. Soft procedural clouds close over the world for the menu and part on Continue. This is the second enabled scene. Earlier Mayapur assets and scenes are retained in their original folders.
 
-Unity regenerates Library, Temp, Logs, UserSettings, and IDE files locally; these are not source files.
+Unity regenerates Library, Temp, Logs, UserSettings, and IDE files locally. These are not source files.

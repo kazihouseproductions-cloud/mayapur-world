@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,16 +12,22 @@ using Object = UnityEngine.Object;
 // and Outing for saved state. Content order matches the Place enum.
 public sealed partial class AfterTheRain : MonoBehaviour
 {
-    [Header("Lane, forest, yard, tea, Little Town")]
-    public Texture2D[] artwork;
+    [Header("3D Mayapur and the illustrated overview")]
+    public TextAsset scenery;
+    public Texture2D townMap;
     [Header("Sheela, Chiku, Baagh, Kumira, visitor, visitor facing camera")]
     public TextAsset[] figures;
     public Shader surface, footprint;
     public Camera view;
 
     const int Sheela=0, Chiku=1, Baagh=2, Kumira=3, Player=4;
-    const string SaveKey="Mayapur.Rain.1";
-    const float WalkSpeed=330;
+    const string SaveKey="Mayapur.Town.1";
+    const float WalkSpeed=358;
+    Town town;
+    readonly Queue<Vector2> route=new();
+    FriendModel guest;
+    float previousDistance;
+    int previousCascades;
     readonly SimpleTouchControls input=new SimpleTouchControls { UseSceneHud=true };
     readonly FriendModel[] friends=new FriendModel[5];
     readonly Texture2D[] faces=new Texture2D[5];
@@ -33,13 +40,13 @@ public sealed partial class AfterTheRain : MonoBehaviour
     string key=SaveKey, testDir;
     bool testing, settings;
     // The overview is a destination picker. No velocity, tap target or path exists on it.
-    Vector2 MapPosition => Paths.Pins[(int)Here]+new Vector2(100,59);
+    Vector2 MapPosition => Town.Pins[(int)Here]+new Vector2(100,59);
     ViewMode mode;
     Vector2 goal, walk;
     bool walking, dirty;
     System.Action arrival;
     float settle, clock, mapWeight, lift, seatTime, guestTime;
-    Material paint, shade, plate;
+    Material paint, shade;
     CloudCurtain clouds;
     RainProps props;
     AudioSource speaker;
@@ -70,15 +77,19 @@ public sealed partial class AfterTheRain : MonoBehaviour
         view.transform.rotation=Stage.Angle;
         view.transform.position=Stage.Angle*Vector3.back*3400;
         view.nearClipPlane=1;
-        view.farClipPlane=7000;
+        view.farClipPlane=8200;
         view.clearFlags=CameraClearFlags.SolidColor;
-        view.backgroundColor=Stage.Colour("27433C");
+        view.backgroundColor=Stage.Colour("73C8CE");
         view.allowHDR=false;
         view.allowMSAA=true;
         pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         if(pipeline)
         {
             previousScale=pipeline.renderScale;
+            previousDistance=pipeline.shadowDistance;
+            previousCascades=pipeline.shadowCascadeCount;
+            pipeline.shadowDistance=6600;
+            pipeline.shadowCascadeCount=1;
             previousSamples=pipeline.msaaSampleCount;
             pipeline.renderScale=Application.isMobilePlatform?1:1.25f;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -93,16 +104,19 @@ public sealed partial class AfterTheRain : MonoBehaviour
         view.useOcclusionCulling=false;
         paint=new Material(surface);
         shade=new Material(footprint);
-        plate=new Material(surface);
-        plate.SetFloat("_Kind",2);
-        var backdrop=Stage.Solid(PrimitiveType.Quad,transform,Stage.Angle*Vector3.forward*1900,new(Stage.W,Stage.H,1),plate);
-        backdrop.localRotation=Stage.Angle;
-        backdrop.name="Illustrated background";
+        var sun=Stage.Group("Afternoon light",transform).gameObject.AddComponent<Light>();
+        sun.type=LightType.Directional;
+        sun.transform.rotation=Quaternion.LookRotation(new Vector3(.52f,-.85f,.39f));
+        sun.shadows=LightShadows.Soft;
+        sun.shadowBias=.45f;
+        sun.shadowNormalBias=.3f;
+        town=new Town(transform,scenery,paint,shade);
         clouds=gameObject.AddComponent<CloudCurtain>();
         for(int n=0;n<friends.Length;n++)
         {
             friends[n]=new FriendModel(transform,figures[n],paint,shade,n,n==Player?figures[5]:null);
         }
+        guest=new FriendModel(transform,figures[Baagh],paint,shade,Baagh);
         props=new RainProps(transform,surface,shade);
         speaker=gameObject.AddComponent<AudioSource>();
         speaker.playOnAwake=false;
@@ -110,7 +124,6 @@ public sealed partial class AfterTheRain : MonoBehaviour
         knock=MakeSound("Clay",538,300,.135f,.12f);
         swish=MakeSound("Rustle",188,90,.32f,.65f);
         Enter(Here,true);
-        LayoutCamera();
     }
 
     IEnumerator Start()
@@ -155,54 +168,35 @@ public sealed partial class AfterTheRain : MonoBehaviour
         Destroy(pose.gameObject);
     }
 
-    void LayoutCamera()
-    {
-        view.orthographicSize=Screen.height/(2*Scale);
-    }
-
     void Enter(Place destination,bool restore=false)
     {
-        bool keep=(restore && state.positioned) || (!restore && destination==Here);
+        // A friend's portrait always takes you to their meeting place, even
+        // when you are somewhere else in the same district. Closing the map
+        // without choosing a destination does not call Enter.
+        bool keep=restore && state.positioned;
         CancelWalk();
-        state.place=destination;
-        if(!keep) state.feet=Paths.Starts[(int)Here];
-        state.feet=Paths.Ground(Here,state.feet);
+        if(!keep)state.feet=Town.Starts[(int)destination];
+        state.feet=town.paths.Snap(state.feet);
+        state.place=Town.NearPlace(state.feet);
         state.positioned=true;
-        plate.mainTexture=artwork[(int)Here];
-        foreach(var f in friends) f.Hide();
-        if(Here==Place.Lane)
-        {
-            friends[Baagh].Place(new(608,709),79);
-            friends[Chiku].Place(new(706,723),79);
-            friends[Sheela].Place(new(802,731),79);
-            friends[Kumira].Place(new(907,744),79);
-        }
-        if(Here==Place.Forest) friends[Chiku].Place(new(1199,507),150);
-        if(Here==Place.Yard) friends[Baagh].Place(new(699,729),261);
-        if(Here==Place.Garden)
-        {
-            friends[Kumira].Place(new(1079,722),193);
-            if(state.guest) friends[Baagh].Place(new(609,681),179);
-        }
+        for(int i=0;i<4;i++)friends[i].Place(Town.Neighbours[i],78);
+        if(state.guest)guest.Place(Town.Tea(new(609,681)),78);else guest.Hide();
         seatTime=guestTime=0;
-        props.Show(Here,state);
-        Visitor.Place(state.feet,Size());
-        Visitor.LookAt(Here==Place.Forest ? new(865,332) : new Vector2(850,575));
+        props.Show(state);
+        Visitor.Place(state.feet,78);
+        Visitor.LookAt(Town.Neighbours[(int)Here]);
         hintUntil=clock+7;
         messageTime=0;
+        town.Reveal(state.feet);
+        Follow(0,true);
         Save();
     }
-
-    float Size() => Here switch {
-        Place.Lane => 82, Place.Forest => Mathf.Lerp(157,209,Mathf.InverseLerp(435,870,state.feet.y)),
-        Place.Yard => 254, _ => 185
-    };
 
     void Update()
     {
         if(!testing)
         {
-            input.AllowDrag=mode==ViewMode.Play;
+            input.AllowDrag=Free;
             input.ReadInput();
             var kb=Keyboard.current;
             var direction=input.Move;
@@ -228,27 +222,26 @@ public sealed partial class AfterTheRain : MonoBehaviour
 
     void Tick(float dt)
     {
-        LayoutCamera();
-        float smooth=state.lessMotion ? 10000 : 3.35f;
-        mapWeight=Mathf.MoveTowards(mapWeight,mode==ViewMode.Play?0:1,dt*smooth);
-        lift=Mathf.MoveTowards(lift,mode==ViewMode.Clouds?1:0,dt*smooth*.75f);
-        clouds.Cover=Mathf.SmoothStep(0,1,lift);
+        float speed=state.lessMotion?10000:1.095f;
+        mapWeight=Mathf.MoveTowards(mapWeight,mode==ViewMode.Play?0:1,dt*speed);
+        lift=Mathf.MoveTowards(lift,mode==ViewMode.Clouds && mapWeight>=.94f?1:0,dt*speed*1.45f);
+        float mist=state.lessMotion ? 0:Mathf.Pow(Mathf.Sin(Mathf.PI*mapWeight),4);
+        clouds.Cover=Mathf.Max(mist,Mathf.SmoothStep(0,1,lift));
         clock+=dt;
-        if(mode!=ViewMode.Clouds)
-        {
-            if(mode==ViewMode.Play && walking) Advance(dt);
-            if(dirty && (settle-=dt)<=0) Save();
-        }
-        if(mode==ViewMode.Play)
+        if(Free && walking) Advance(dt);
+        if(dirty && (settle-=dt)<=0) Save();
+        if(Free)
         {
             messageTime-=dt;
-            if(Here==Place.Lane) props.Float(state.lessMotion?0:clock,dt);
-            if(Here==Place.Yard) props.Brush(state.lessMotion?0:clock,Mathf.Sin(burstTime*12)*burstTime,friends[Baagh]);
-            if(Here==Place.Garden) TeaAnimation(dt);
+            props.Float(state.lessMotion?0:clock,dt);
+            props.Brush(state.lessMotion?0:clock,Here==Place.Yard?Mathf.Sin(burstTime*12)*burstTime:0,friends[Baagh]);
+            TeaAnimation(dt);
             for(int n=0;n<friends.Length;n++)
                 friends[n].Animate(state.lessMotion ? 0:clock,dt,n==Player && !state.lessMotion?walk:Vector2.zero);
+            guest.Animate(state.lessMotion?0:clock,dt,Vector2.zero);
             if(walk.sqrMagnitude>0 && state.lessMotion) Visitor.LookAt(state.feet+walk);
         }
+        Follow(dt);
         TickEffects(dt);
     }
 
@@ -278,6 +271,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
 
     void CancelWalk()
     {
+        route.Clear();
         walking=false;
         walk=Vector2.zero;
         arrival=null;
@@ -285,7 +279,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
 
     void Drive(Vector2 d)
     {
-        if(mode!=ViewMode.Play || d.sqrMagnitude<.01f)
+        if(!Free || d.sqrMagnitude<.01f)
         {
             if(!walking) walk=Vector2.zero;
             return;
@@ -296,29 +290,45 @@ public sealed partial class AfterTheRain : MonoBehaviour
 
     void Move(Vector2 change)
     {
-        var p=Paths.Ground(Here,state.feet+change);
+        var p=town.paths.Slide(state.feet,change);
+        SetFeet(p);
+    }
+
+    void SetFeet(Vector2 p)
+    {
         var delta=p-state.feet;
         walk=delta.sqrMagnitude>.0001f ? delta.normalized : Vector2.zero;
         state.feet=p;
-        Visitor.Place(p,Size());
+        Place current=Town.NearPlace(p);
+        if(Here!=current)
+        {
+            state.place=current;
+            hintUntil=clock+6;
+            messageTime=0;
+        }
+        Visitor.Place(p,78);
+        town.Reveal(p);
         dirty=true;
         settle=.4f;
     }
 
     void WalkTo(Vector2 p,System.Action action=null)
     {
-        if(mode!=ViewMode.Play) return;
-        goal=Paths.Ground(Here,p);
+        if(!Free) return;
+        CancelWalk();
+        goal=town.paths.Snap(p);
+        if(!town.paths.Route(state.feet,goal,route))return;
         arrival=action;
         walking=true;
     }
 
     void Advance(float dt)
     {
-        var p=state.feet;
-        var next=Paths.Walk(Here,p,goal,dt*WalkSpeed);
-        Move(next-p);
-        if(Vector2.Distance(goal,next)>3) return;
+        Vector2 target=route.Peek();
+        SetFeet(Vector2.MoveTowards(state.feet,target,dt*WalkSpeed));
+        if(state.feet!=target)return;
+        route.Dequeue();
+        if(route.Count>0)return;
         var action=arrival;
         CancelWalk();
         action?.Invoke();
@@ -359,9 +369,12 @@ public sealed partial class AfterTheRain : MonoBehaviour
     {
         input.Dispose();
         foreach(var f in friends) if(f!=null) foreach(var m in f.meshes) Destroy(m);
+        town?.Dispose();
+        if(guest!=null)foreach(var m in guest.meshes) Destroy(m);
         foreach(var tex in faces) if(tex!=null) Destroy(tex);
-        if(pipeline) {pipeline.renderScale=previousScale;pipeline.msaaSampleCount=previousSamples;}
+        if(pipeline) {pipeline.renderScale=previousScale;pipeline.msaaSampleCount=previousSamples;
+            pipeline.shadowDistance=previousDistance;pipeline.shadowCascadeCount=previousCascades;}
         props?.Dispose();
-        foreach(var resource in new Object[]{plate,paint,shade,swish,drop,knock}) Destroy(resource);
+        foreach(var resource in new Object[]{paint,shade,swish,drop,knock}) Destroy(resource);
     }
 }

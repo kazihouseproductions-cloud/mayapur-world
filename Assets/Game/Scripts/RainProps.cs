@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Only things a player can change are built on top of the plates.
+// The art studies used separate scales. Each prop set has a single transform
+// that places its authored local coordinates in our continuous town.
 public sealed class RainProps
 {
     public static readonly string[] Colours = { "F6AB36","299EAB","EB6356" };
@@ -13,6 +14,7 @@ public sealed class RainProps
     public readonly Transform boats, yard, tea, pot, cushion;
     readonly Transform[] fleet = new Transform[3], marks = new Transform[3];
     readonly Renderer body;
+    readonly Transform gift;
     readonly float[] distance = {.13f,.405f,.795f}, speed = new float[3];
     readonly float[] start = new float[3];
     readonly Transform lip, brush;
@@ -38,7 +40,7 @@ public sealed class RainProps
         Stage.Shadow(bench,shade,290,170);
         for(int j=-1;j<=1;j+=2) Ball(bench,"995636",new(62*j,21,-20),new(23,58,23));
         Spin(bench,"D88B4C",new(0,28),new(88,28),new(93,33),new(93,45),new(87,49),new(0,49));
-        pot=Stage.Group("Our clay pot",parent);
+        pot=Stage.Group("Our clay pot",yard);
         Stage.Shadow(pot,shade,.97f,.77f);
         body = Spin(pot,"BC6241",new(.27f,0),new(.40f,.055f),new(.5f,.24f),
             new(.52f,.48f),new(.47f,.65f),new(.35f,.78f),new(.32f,.87f),
@@ -52,6 +54,10 @@ public sealed class RainProps
         Ball(brush,"81CCD1",new(51,0,0),new(21,15,14));
         bristles=Ball(brush,"FFF1CB",new(68,0,0),new(27,18,16)).GetComponent<Renderer>();
         MakeMarks();
+        gift=Object.Instantiate(pot,tea);
+        gift.name="Gift remembered at tea";
+        gift.localPosition=Stage.Ground(new(1039,800));
+        gift.localScale=Vector3.one*78;
         cushion=Stage.Group("Flower cushion",tea);
         Stage.Shadow(cushion,shade,155,119);
         for(int i=0;i<8;i++)
@@ -60,6 +66,11 @@ public sealed class RainProps
             Ball(cushion,"FA8167",new(26*Mathf.Cos(a),16,26*Mathf.Sin(a)),new(51,31,51));
         }
         Ball(cushion,"FFD985",new(0,29,0),new(38,14,38));
+        yard.localScale=Vector3.one*.34f;
+        yard.position=Town.XYZ(Town.Workshop,1.7f)-Stage.Ground(new(862,724))*.34f;
+        tea.localScale=Vector3.one*.46f;
+        tea.position=Town.XYZ(Town.Table,1.7f)-Stage.Ground(new(843,679))*.46f;
+        Float(0,0);
     }
 
     Material Colour(string hex)
@@ -138,36 +149,38 @@ public sealed class RainProps
         }
     }
 
-    public void Show(Place place, Outing state)
+    public void Show(Outing state)
     {
-        boats.gameObject.SetActive(place==Place.Lane);
-        yard.gameObject.SetActive(place==Place.Yard);
-        tea.gameObject.SetActive(place==Place.Garden);
-        bool atTea = place==Place.Garden && state.brought;
-        pot.gameObject.SetActive(place==Place.Yard || atTea);
-        pot.localScale=Vector3.one*(atTea ? 78 : 133);
-        pot.position=atTea ? Stage.Ground(new(1039,801)) : Stage.Ground(new(862,724),50);
-        int paint = atTea ? state.servedPaint : state.paint;
+        gift.gameObject.SetActive(state.brought);
+        if(state.brought)
+        {
+            gift.GetChild(body.transform.GetSiblingIndex()).GetComponent<Renderer>().sharedMaterial=Colour(Colours[state.servedPaint]);
+            gift.GetChild(lip.GetSiblingIndex()).GetComponent<Renderer>().sharedMaterial=Colour("FFF1CB");
+            for(int i=0;i<marks.Length;i++)gift.GetChild(marks[i].GetSiblingIndex()).gameObject.SetActive(i==state.servedPattern);
+        }
+        pot.localScale=Vector3.one*133;
+        pot.localPosition=Stage.Ground(new(862,724),50);
+        int paint=state.paint;
         bristles.sharedMaterial=Colour(paint<0 ? "FFF1CB" : Colours[paint]);
         body.sharedMaterial=Colour(paint<0 ? "C36140" : Colours[paint]);
         lip.GetComponent<Renderer>().sharedMaterial=Colour(paint<0 ? "E98B5D" : "FFF1CB");
         for(int i=0;i<marks.Length;i++)
-            marks[i].gameObject.SetActive(atTea ? state.servedPattern==i : state.printed && state.pattern==i);
+            marks[i].gameObject.SetActive(state.printed && state.pattern==i);
         Seat(state.seated?1:0);
     }
 
     public void Brush(float time,float stroke, FriendModel baagh)
     {
-        brush.position=Stage.Ground(new(751,776),121)+(baagh.body.position-baagh.root.position);
+        brush.localPosition=Stage.Ground(new(751,752),121)+(baagh.body.position-baagh.root.position)/.34f;
         brush.localRotation=Quaternion.Euler(0,0,25+Mathf.Sin(time*1.7f)*3+stroke*21);
     }
 
     public void Seat(float t)
     {
-        cushion.position=Stage.Ground(Vector2.Lerp(new(482,794),new(636,706),t),Mathf.Sin(Mathf.PI*t)*70);
+        cushion.localPosition=Stage.Ground(Vector2.Lerp(new(482,794),new(636,706),t),Mathf.Sin(Mathf.PI*t)*70);
     }
 
-    public static float WaterY(float x) => 692+(x-316)*.156f+11*Mathf.Sin((x-316)*.0033f);
+    public static float WaterY(float x) => 1476+(x-316)*.25f+6*Mathf.Sin((x-316)*.006f);
     public Vector2 BoatPoint(int i) {
         float x=370+960*distance[i];
         return new(x,WaterY(x));
@@ -197,7 +210,7 @@ public sealed class RainProps
             distance[i]=Mathf.Clamp01(distance[i]+speed[i]*dt);
             speed[i]=Mathf.MoveTowards(speed[i],0,dt*.32f);
             var t=fleet[i];
-            t.position=Stage.Ground(BoatPoint(i),2+Mathf.Sin(time*3+i)*2);
+            t.position=Town.XYZ(BoatPoint(i),3.1f+Mathf.Sin(time*3+i)*1.65f);
             t.rotation=Quaternion.Euler(0,19,4*Mathf.Sin(time*2.55f+i));
         }
     }

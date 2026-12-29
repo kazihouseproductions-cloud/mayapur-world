@@ -3,14 +3,30 @@ using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Fixed camera basis shared with export_friends.py. All layout points are feet on
-// the 1672 x 941 plate, measured from the top left. Height is real world +Y.
+// Stage uses the same camera basis as the models exported from Blender.
 public static class Stage
 {
     public const float W = 1672, H = 941, Tilt = 27;
     public static readonly Quaternion Angle = Quaternion.Euler(Tilt, 0, 0);
     public static Vector3 Ground(Vector2 feet, float up = 0)
         => new Vector3(feet.x-W/2, up, (H/2-feet.y)/Mathf.Sin(Tilt*Mathf.Deg2Rad));
+
+    public static Mesh ReadMesh(BinaryReader reader,string label,int n,int indices)
+    {
+        var mesh = new Mesh { name = label, indexFormat = IndexFormat.UInt32 };
+        mesh.SetVertexBufferParams(n,
+            new VertexAttributeDescriptor(VertexAttribute.Position),
+            new VertexAttributeDescriptor(VertexAttribute.Normal),
+            new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8,4));
+        var bytes = reader.ReadBytes(n*28);
+        mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
+        var triangles = new int[indices];
+        System.Buffer.BlockCopy(reader.ReadBytes(indices*4),0,triangles,0,indices*4);
+        mesh.triangles = triangles;
+        mesh.RecalculateBounds();
+        mesh.UploadMeshData(true);
+        return mesh;
+    }
 
     public static Transform Group(string name, Transform parent)
     {
@@ -88,18 +104,7 @@ public sealed class FriendModel
         for(int i=0;i<count;i++)
         {
             int id = reader.ReadInt32(), n = reader.ReadInt32(), indices = reader.ReadInt32();
-            var mesh = new Mesh { name = asset.name+" part "+id, indexFormat = IndexFormat.UInt32 };
-            mesh.SetVertexBufferParams(n,
-                new VertexAttributeDescriptor(VertexAttribute.Position),
-                new VertexAttributeDescriptor(VertexAttribute.Normal),
-                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8,4));
-            var bytes = reader.ReadBytes(n*28);
-            mesh.SetVertexBufferData(bytes,0,0,bytes.Length);
-            var triangles = new int[indices];
-            System.Buffer.BlockCopy(reader.ReadBytes(indices*4),0,triangles,0,indices*4);
-            mesh.triangles = triangles;
-            mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
+            var mesh=Stage.ReadMesh(reader,asset.name+" part "+id,n,indices);
             meshes.Add(mesh);
             var pivot = parts[id] = Stage.Group("Pivot "+id,parent);
             float h = id==0 ? 0 : id<3 ? .215f : id<5 ? .44f : .12f;
@@ -109,8 +114,8 @@ public sealed class FriendModel
             piece.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = piece.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = mat;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+            renderer.receiveShadows = true;
         }
         return parent;
     }
@@ -120,7 +125,7 @@ public sealed class FriendModel
         Feet = feet;
         Height = scale;
         root.gameObject.SetActive(true);
-        root.position = Stage.Ground(feet);
+        root.position = Town.Ground(feet);
         root.localScale = Vector3.one * scale;
     }
 
@@ -151,7 +156,7 @@ public sealed class FriendModel
             float swing = Mathf.Sin(gait)*moving;
             for(int i=1;i<=4;i++)
                 parts[i].localRotation = Quaternion.Euler((i%2==1 ? 1 : -1)*(i<3 ? 27 : -23)*swing,0,0);
-            parts[5].localRotation = Quaternion.Euler(0,Mathf.Sin(time*4)*6+swing*8,0);
+            parts[5].localRotation = Quaternion.Euler(0,Mathf.Sin(time*2.4f)*2.5f+swing*5,0);
         }
         body.localPosition = new Vector3(0,.032f*Mathf.Abs(Mathf.Cos(gait))*moving+.11f*jump,0);
         body.localScale = new Vector3(facing,1+.009f*breathe+.035f*jump,1);

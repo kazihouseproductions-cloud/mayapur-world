@@ -6,7 +6,11 @@ public partial class AfterTheRain
     float messageTime, burstTime, rippleTime;
     int speakerId;
     Vector2 burstAt, rippleAt;
-    static readonly Vector2 Table=new(843,679), Pot=new(862,619), Pillow=new(482,777);
+    static readonly Vector2 Table=Town.Table, Pot=Town.Workshop, Pillow=Town.Tea(new(482,794));
+    static Vector2 Bowl(int i)=>Town.Yard(RainProps.Bowls[i]);
+    Vector2 Motif(int i)=>Project(Town.Marks[i],Town.MarkHeight[i]);
+    Vector2 Boat(int i)=>Project(props.BoatPoint(i),13);
+    Vector2 Door(int i)=>Project(Town.Homes[i].door,i==0?107:i==1?74:78);
 
     static bool Near(Vector2 p,Vector2 q,float radius) => (p-q).sqrMagnitude<radius*radius;
     void Say(int friend,string line)
@@ -18,25 +22,28 @@ public partial class AfterTheRain
         friends[friend].Greet();
     }
 
-    void Celebrate(Vector2 p)
+    float burstHeight;
+    void Celebrate(Vector2 p,float height=32)
     {
         burstTime=state.lessMotion?0:.85f;
-        burstAt=p;
+        burstAt=p;burstHeight=height;
         Visitor.Greet();
         Sound(drop);
-        props.Show(Here,state);
+        props.Show(state);
         Save();
     }
 
     void Tap(Vector2 p)
     {
         if(p.x<0 || p.x>Stage.W || p.y<0 || p.y>Stage.H) return;
+        if(mapButton.Contains(p) && mode!=ViewMode.Clouds){Back();return;}
+        if(!Free && (mapWeight<1 || (mode==ViewMode.Clouds ? lift<1 : lift>0)))return;
         if(HandleHud(p)) return;
         if(mode==ViewMode.Map)
         {
-            for(int i=0;i<Paths.Pins.Length;i++)
+            for(int i=0;i<Town.Pins.Length;i++)
             {
-                var pin=Paths.Pins[i];
+                var pin=Town.Pins[i];
                 if(!Near(p,pin,79)) continue;
                 Enter((Place)i);
                 ChangeMode(ViewMode.Play);
@@ -47,106 +54,92 @@ public partial class AfterTheRain
             return;
         }
 
-        // Choose a verb by tapping its object. Walk up first, then act once.
-        switch(Here)
+        // Test the projected position of the actual prop, never a fixed screen rectangle.
+        for(int i=0;i<3;i++)
         {
-            case Place.Lane:
-                for(int i=0;i<3;i++)
-                    if(Near(p,props.BoatPoint(i)+Vector2.up*-16,52)) { Sail(i);return; }
-                if(p.x>300 && p.x<1415 && Mathf.Abs(p.y-RainProps.WaterY(p.x))<39)
+            int n=i;
+            if(Near(p,Boat(i),50)) {Sail(i);return;}
+            if(Near(p,Motif(i),72))
+            {
+                WalkTo(Town.Marks[i]+new Vector2(0,71),()=>{
+                    state.Discover(n);
+                    Visitor.LookAt(Town.Marks[n]);
+                    Say(Chiku,"A "+state.Motif+"! Let's show Baagh.");
+                    Celebrate(Town.Marks[n],Town.MarkHeight[n]);
+                });
+                return;
+            }
+            if(Near(p,Project(Bowl(i),7),Mathf.Min(48,17*Stage.W/span)))
+            {
+                WalkTo(Town.Yard(new(1059,781)),()=>{
+                    state.Paint(n);
+                    Visitor.LookAt(Pot);
+                    Say(Baagh,state.pattern<0?"Find a pattern in Mayabon!":"Tap the pot to print your "+state.Motif+".");
+                    Celebrate(Pot,46);
+                });
+                return;
+            }
+        }
+        if(Near(p,Project(Pot,39),Mathf.Max(36,32*Stage.W/span)))
+        {
+            WalkTo(Town.Yard(new(1060,762)),()=>{
+                Visitor.LookAt(Pot);
+                if(state.Print())
                 {
-                    int selected=0;
-                    for(int b=1;b<3;b++)
-                        if(Mathf.Abs(props.BoatPoint(b).x-p.x)<Mathf.Abs(props.BoatPoint(selected).x-p.x)) selected=b;
-                    Sail(selected);
-                    return;
+                    Say(Baagh,state.HasGift?"Our "+state.Motif+" pot! Take it to Kumira.":"I remember that one. It's at tea!");
+                    Celebrate(Pot,47);
                 }
-                if(Near(p,new(350,425),73) || Near(p,new(1088,575),74))
-                {
-                    int who=p.x<600?Sheela:Chiku;
-                    WalkTo(who==Sheela?new(463,633):new(1042,725),()=>{
-                        Sound(knock);
-                        Say(who,who==Sheela?"I'm by the puddle. Tap a boat!":"Come find my secret pattern in Mayabon!");
-                    });
-                    return;
-                }
-                break;
-            case Place.Forest:
-                int choice = Near(p,Paths.Marks[2],106)?2:
-                    Near(p,Paths.Marks[1],98) || Near(p,new(225,561),103)?1:
-                    (p.x>938 && p.x<1442 && p.y<403) || Near(p,Paths.Marks[0],102)?0:-1;
-                if(choice>=0)
-                {
-                    WalkTo(new Vector2(new[]{974f,529f,847f}[choice],441),()=>{
-                        state.Discover(choice);
-                        Visitor.LookAt(Paths.Marks[choice]);
-                        Say(Chiku,"A "+state.Motif+"! Let's show Baagh.");
-                        Celebrate(Paths.Marks[choice]);
-                    });
-                    return;
-                }
-                break;
-            case Place.Yard:
-                for(int i=0;i<3;i++)
-                {
-                    if(!Near(p,RainProps.Bowls[i]+new Vector2(0,-14),52)) continue;
-                    int choiceIndex=i;
-                    WalkTo(new(1059,781),()=>{
-                        state.Paint(choiceIndex);
-                        Visitor.LookAt(Pot);
-                        Say(Baagh,state.pattern<0?"Find a pattern in Mayabon!":"Tap the pot to print your "+state.Motif+".");
-                        Celebrate(Pot);
-                    });
-                    return;
-                }
-                if(Near(p,Pot,100))
-                {
-                    WalkTo(new(1060,762),()=>{
-                        Visitor.LookAt(Pot);
-                        if(state.Print())
-                        {
-                            Say(Baagh,state.HasGift?"Our "+state.Motif+" pot! Take it to Kumira.":"I remember that one. It's at tea!");
-                            Celebrate(Pot);
-                        }
-                        else Say(Baagh,state.pattern<0?"What shapes can you find in Mayabon?":"Choose a paint bowl first.");
-                        Sound(knock);
-                    });
-                    return;
-                }
-                break;
-            case Place.Garden:
-                if(!state.seated && Near(p,Pillow,80))
-                {
-                    WalkTo(new(450,728),()=>{
-                        if(!state.brought) { Say(Kumira,"Could you bring a pot for our table?");return; }
-                        state.seated=true;
-                        Visitor.LookAt(new(637,701));
-                        Celebrate(new(636,655));
-                        seatTime=state.lessMotion ? 0:.57f;
-                        Say(Kumira,"A seat for Baagh! Tap the teapot to call him.");
-                    });
-                    return;
-                }
-                if(Near(p,Table,145) || Near(p,new(1042,782),66))
-                {
-                    WalkTo(new(440,738),Tea);
-                    return;
-                }
-                break;
+                else Say(Baagh,state.pattern<0?"What shapes can you find in Mayabon?":"Choose a paint bowl first.");
+                Sound(knock);
+            });
+            return;
+        }
+        if(!state.seated && Near(p,Project(Pillow,8),Mathf.Max(43,33*Stage.W/span)))
+        {
+            WalkTo(Town.Tea(new(450,728)),()=>{
+                if(!state.brought) { Say(Kumira,"Could you bring a pot for our table?");return; }
+                state.seated=true;
+                Visitor.LookAt(Town.Tea(new(637,701)));
+                Celebrate(Town.Tea(new(636,655)));
+                seatTime=state.lessMotion ? 0:.57f;
+                Say(Kumira,"A seat for Baagh! Tap the teapot to call him.");
+            });
+            return;
+        }
+        if(Near(p,Project(Table,41),72*Stage.W/span) || state.brought && Near(p,Project(Town.Tea(new(1039,801)),21),46))
+        {
+            WalkTo(Town.Tea(new(539,738)),Tea);
+            return;
         }
         for(int n=0;n<4;n++)
         {
             var f=friends[n];
-            if(!f.Visible || !Near(p,f.Feet-new Vector2(0,.50f*f.Height),Mathf.Max(45,f.Height*.5f))) continue;
+            if(!Near(p,Project(f.Feet,38),Mathf.Max(43,36*Stage.W/span)))continue;
             int friend=n;
-            WalkTo(f.Feet+new Vector2(f.Feet.x>820 ? -130 : 130,47),()=>{
-                Visitor.LookAt(f.Feet-new Vector2(0,50));
+            WalkTo(f.Feet+new Vector2(f.Feet.x>state.feet.x?-61:61,37),()=>{
+                Visitor.LookAt(f.Feet);
                 Say(friend,FriendLine(friend));
                 Sound(knock);
             });
             return;
         }
-        WalkTo(p);
+        var ground=Unproject(p);
+        int room=Town.Inside(state.feet);
+        for(int i=0;i<Town.Homes.Length;i++)
+        {
+            var house=Town.Homes[i];
+            if(room!=i && Near(p,Door(i),Mathf.Max(50,61*Stage.W/span)))
+            {
+                WalkTo(house.center,()=>Sound(knock));
+                return;
+            }
+            if(room==i && Near(p,Project(house.door),Mathf.Max(55,46*Stage.W/span)))
+            {
+                WalkTo(house.door+house.front*99);
+                return;
+            }
+        }
+        WalkTo(ground);
         rippleAt=goal;
         rippleTime=state.lessMotion?0:.42f;
     }
@@ -154,7 +147,7 @@ public partial class AfterTheRain
     void Sail(int i)
     {
         var aim=props.BoatPoint(i);
-        WalkTo(aim+new Vector2(48,39),()=>{
+        WalkTo(aim+new Vector2(48,51),()=>{
             Visitor.LookAt(aim);
             props.Launch(i);
             rippleAt=aim;
@@ -186,7 +179,7 @@ public partial class AfterTheRain
         Visitor.LookAt(Table);
         if(state.Give())
         {
-            Celebrate(new(1039,701));
+            Celebrate(Town.Tea(new(1039,801)));
             Say(Kumira,state.guest?"A new "+state.Motif+" for our table!":state.seated?"Let's call Baagh!":"A gift from Baagh? Let's make room for him.");
         }
         else if(!state.brought) Say(Kumira,"Can you and Baagh paint us a pot?");
@@ -195,14 +188,14 @@ public partial class AfterTheRain
         {
             state.guest=true;
             guestTime=state.lessMotion?0:1.8f;
-            friends[Baagh].Place(guestTime>0?new(1360,448):new(609,681),179);
+            guest.Place(Town.Tea(guestTime>0?new(1360,448):new(609,681)),78);
             Say(Baagh,"You saved me a place! And our "+Outing.Patterns[state.servedPattern]+" pot!");
             friends[Kumira].Greet();
             Celebrate(Table);
         }
         else
         {
-            friends[Baagh].Greet();
+            guest.Greet();
             Say(Kumira,"All together! Another cup?");
             Celebrate(Table);
         }
@@ -220,10 +213,10 @@ public partial class AfterTheRain
         float t=Mathf.SmoothStep(0,1,1-guestTime/1.8f);
         Vector2 p=Vector2.Lerp(new(1360,448),new(609,681),t);
         p.y-=95*Mathf.Sin(t*Mathf.PI)+Mathf.Abs(Mathf.Sin(t*Mathf.PI*6))*11;
-        friends[Baagh].Place(p,Mathf.Lerp(133,179,t));
+        guest.Place(Town.Tea(p),78);
         if(guestTime==0) {
-            friends[Baagh].Greet();
-            Celebrate(new(730,570));
+            guest.Greet();
+            Celebrate(Town.Tea(new(730,570)));
         }
     }
 
