@@ -15,7 +15,7 @@ public static class GameplayBuild
     const string Earlier="Assets/InteractionPrototype/Interaction Prototype.unity";
     static readonly string[] scenes={Scene, Earlier};
     static string Output => Environment.GetEnvironmentVariable("MAYAPUR_OUTPUT") ??
-        Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","Supper Playtest"));
+        Path.GetFullPath(Path.Combine(Application.dataPath,"..","..","Playtest Revisions"));
 
     public static void Prepare()
     {

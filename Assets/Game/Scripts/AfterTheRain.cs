@@ -32,7 +32,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
     int previousCascades;
     readonly SimpleTouchControls input=new SimpleTouchControls { UseSceneHud=true };
     readonly FriendModel[] friends=new FriendModel[5];
-    readonly Texture2D[] faces=new Texture2D[5];
+    readonly Texture2D[] faces=new Texture2D[8];
     UniversalRenderPipelineAsset pipeline;
     float previousScale;
     int previousSamples;
@@ -145,7 +145,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
     {
         // Use the same shaded pose on the map. Keep a copy after the camera
         // retires, including on mobile devices that reclaim render targets.
-        for(int i=0;i<friends.Length;i++) CaptureFace(i);
+        for(int i=0;i<faces.Length;i++) CaptureFace(i);
         yield return null;
         if(testing) yield return SmokeTest();
     }
@@ -153,7 +153,9 @@ public sealed partial class AfterTheRain : MonoBehaviour
     void CaptureFace(int i)
     {
         var origin=new Vector3(-5000+i*4,0,0);
-        var pose=Instantiate(friends[i].PortraitPose,origin,Quaternion.identity);
+        bool local=i>=friends.Length;
+        var pose=Instantiate(local?kitchen.Portrait(i-friends.Length):friends[i].PortraitPose,origin,Quaternion.identity);
+        if(local)pose.localScale=Vector3.one/82;
         pose.gameObject.SetActive(true);
         var go=new GameObject("Portrait "+i);
         var cam=go.AddComponent<Camera>();
@@ -163,7 +165,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         cam.farClipPlane=4;
         cam.clearFlags=CameraClearFlags.SolidColor;
         cam.allowHDR=false;
-        cam.backgroundColor=Stage.Colour(new[]{"FFE7B1","E6F6BD","FFE3D6","C6F4EA","FFDB76"}[i]);
+        cam.backgroundColor=Stage.Colour(new[]{"FFE7B1","E6F6BD","FFE3D6","C6F4EA","FFDB76","FFF0CD","FFDDD3","FFE6C6"}[i]);
         cam.transform.rotation=Stage.Angle;
         cam.transform.position=origin+Vector3.up*(i==Chiku?.50f:.64f)+Stage.Angle*Vector3.back*2;
         cam.enabled=false;
@@ -193,6 +195,9 @@ public sealed partial class AfterTheRain : MonoBehaviour
         state.upstairs=keep && state.upstairs && Town.Inside(state.feet)==1;
         town.Upper=state.upstairs;
         CancelWalk();
+        Race.Reset();
+        raceView=0;
+        props.Float(state.lessMotion?0:clock,0);
         if(!keep)state.feet=stop??Town.Starts[(int)destination];
         state.feet=town.paths.Snap(state.feet);
         state.place=Town.NearPlace(state.feet);
@@ -253,15 +258,24 @@ public sealed partial class AfterTheRain : MonoBehaviour
         if(Free)
         {
             messageTime-=dt;
+            if(platesToPlace>0 && !walking && (plateDelay-=dt)<=0)ServeNext();
+            waterShow=Mathf.Max(0,waterShow-dt);
+            cheering=Mathf.Max(0,cheering-dt);
             if(Food.Tick(dt))
             {
                 kitchen.Sync(Food,state.feet);
+                if(InGarden || AtNanis)
+                {
+                    messageTime=0;
+                    hintUntil=clock+5;
+                }
                 Save();
             }
-            kitchen.Animate(Food,state.lessMotion?0:clock);
+            kitchen.Animate(Food,state.lessMotion?0:clock,dt,state.lessMotion);
             rideSpeed=Mathf.MoveTowards(rideSpeed,4,dt*7);
             if(!state.lessMotion)ride+=rideSpeed*dt;
             town.TurnWheel(ride);
+            RaceTick(dt);
             props.Float(state.lessMotion?0:clock,dt);
             props.Brush(state.lessMotion?0:clock,Here==Place.Yard?Mathf.Sin(burstTime*12)*burstTime:0,friends[Baagh]);
             TeaAnimation(dt);
@@ -300,6 +314,14 @@ public sealed partial class AfterTheRain : MonoBehaviour
     }
 
     void CancelWalk()
+    {
+        platesToPlace=0;
+        gardenQueue.Clear();
+        activePlot=-1;
+        EndRoute();
+    }
+
+    void EndRoute()
     {
         route.Clear();
         walking=false;
@@ -374,6 +396,11 @@ public sealed partial class AfterTheRain : MonoBehaviour
     {
         if(!Free) return;
         CancelWalk();
+        StartRoute(p,action);
+    }
+
+    void StartRoute(Vector2 p,System.Action action)
+    {
         goal=town.paths.Snap(p);
         if(!town.paths.Route(state.feet,goal,route))return;
         arrival=action;
@@ -388,7 +415,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         route.Dequeue();
         if(route.Count>0)return;
         var action=arrival;
-        CancelWalk();
+        EndRoute();
         action?.Invoke();
     }
 

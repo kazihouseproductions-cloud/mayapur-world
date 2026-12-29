@@ -204,12 +204,12 @@ def street():
         disc(x,y,w,d,.2,'CADA70',wobble=.11)
     section('Shallow rainwater')
     pts=[(311,1510),(429,1498),(599,1556),(831,1604),(1115,1676),(1309,1732),(1390,1741)]
-    ribbon(pts,103,'F8D2A0',.7)
-    ribbon(pts,91,'8CD3CF',1.1)
+    ribbon(pts,172,'F8D2A0',.7)
+    ribbon(pts,156,'8CD3CF',1.1)
     for i in range(23):
-        x=rng.uniform(365,1341);y=1476+(x-316)*.25+rng.uniform(-24,24)
+        x=rng.uniform(365,1341);y=1476+(x-316)*.25+rng.uniform(-52,52)
         disc(x,y,rng.uniform(4,22),rng.uniform(1,4),1.4,'C3F1DF',12)
-    for x in (314,1390):disc(x,1511 if x<500 else 1741,39,45,1.15,'8CD3CF')
+    for x in (314,1390):disc(x,1511 if x<500 else 1741,52,75,1.15,'8CD3CF')
 
 cream='FFF0CE';wood='A55240';mint='63B883';gold='FFBC38'
 def sprig(x,y,z,f,c=cream):

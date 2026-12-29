@@ -24,6 +24,7 @@ public sealed class SupperView
     readonly Town town;
     int visibleRoom=-2;
     bool visibleTop;
+    public Transform Portrait(int resident)=>locals[resident];
     public bool AtFarm => chiku.Feet==Host;
     public bool Sitting => chiku.Feet==Seat(0);
 
@@ -119,9 +120,39 @@ public sealed class SupperView
         }
     }
 
-    public void Animate(SupperState s,float t)
+    float arrivalTime,thankTime;
+    int recipient;
+    public void Arrive()=>arrivalTime=1.25f;
+    public void Thank(int seat)
     {
-        if(visibleRoom<0 || s.pans[visibleRoom]!=SupperState.Heat.Cooking)return;
-        steam[visibleRoom].position=Town.XYZ(Stove(visibleRoom),112+Mathf.Sin(t*5)*6);
+        if(seat==0)chiku.Greet();
+        recipient=seat;
+        thankTime=.55f;
+    }
+
+    public void Animate(SupperState s,float t,float dt,bool still)
+    {
+        if(visibleRoom>=0 && s.pans[visibleRoom]==SupperState.Heat.Cooking)
+        {
+            steam[visibleRoom].position=Town.XYZ(Stove(visibleRoom),112+Mathf.Sin(t*5)*6);
+            lid[visibleRoom].position=Town.XYZ(Stove(visibleRoom),6+Mathf.Abs(Mathf.Sin(t*11))*3);
+        }
+        if(!Sitting)arrivalTime=thankTime=0;
+        if(!Sitting)return;
+        arrivalTime=still?0:Mathf.Max(0,arrivalTime-dt);
+        thankTime=still?0:Mathf.Max(0,thankTime-dt);
+        // The group settles at the table in a short ripple, with a small
+        // acknowledgement from the friend who gets a second helping.
+        for(int i=0;i<4;i++)
+        {
+            float f=Mathf.Clamp01((1.25f-arrivalTime-i*.19f)/.54f);
+            float bounce=Mathf.Sin(f*Mathf.PI)*14;
+            if(i==recipient && i!=0)bounce+=Mathf.Sin(thankTime/.55f*Mathf.PI)*12;
+            var body=i==0?chiku.root:diners[i];
+            Vector2 p=Seat(i);
+            Vector2 from=p+(p-Dinner).normalized*45;
+            body.position=Town.XYZ(Vector2.Lerp(from,p,Mathf.SmoothStep(0,1,f)),(i==0?25:22)+bounce);
+            if(i!=0)body.localScale=Vector3.one*Mathf.Lerp(.12f,1,Mathf.SmoothStep(0,1,f));
+        }
     }
 }

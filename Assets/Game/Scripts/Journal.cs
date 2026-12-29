@@ -115,9 +115,15 @@ public partial class AfterTheRain
     }
     string Hint()
     {
-        if(mode==ViewMode.Map) return "Visit a friend, the farm or Nani’s house.";
+        if(mode==ViewMode.Map)
+        {
+            if(SupperStop==0)return "Tap Farm to visit the garden.";
+            if(SupperStop==1)return "Tap Nani’s to bring supper home.";
+            return "Visit a friend, the farm or Nani’s house.";
+        }
         if(messageTime>0) return message;
-        if(InGarden || AtNanis || bagOpen)return SupperHint();
+        if(InGarden || AtNanis || bagOpen || Town.Inside(state.feet)>=0 && !town.Upper &&
+            Food.pans[Town.Inside(state.feet)]!=SupperState.Heat.Off)return SupperHint();
         if(Near(state.feet,SupperView.Doorstep,310))return "Tap the green house door to go in.";
         if(Town.Inside(state.feet)==1)return town.Upper?"Tap the stairs to go back down.":"Tap the stairs on the left to go up.";
         if(Town.Inside(state.feet)>=0) return "Walk back through the door to go outside.";
@@ -128,7 +134,7 @@ public partial class AfterTheRain
         if(Here==Place.Lane)
         {
             if(state.guest) return "Everyone came to tea! Race a boat?";
-            if(state.boatsSailed==0) return "Tap a paper boat to send it sailing.";
+            if(state.boatsSailed==0) return "Pick a paper boat. Let’s race!";
             if(state.Next==Place.Forest) return "Look for Chiku across the bamboo bridge.";
             return state.Next==Place.Yard?"Show Baagh your "+state.Motif+".":"Tea is waiting in the garden!";
         }
@@ -155,10 +161,13 @@ public partial class AfterTheRain
     void Guide()
     {
         string sentence=Hint();
-        bool brief=mode==ViewMode.Play && messageTime<=0 && clock>hintUntil;
+        bool brief=mode==ViewMode.Play && !bagOpen && !InGarden && !AtNanis && messageTime<=0 && clock>hintUntil;
         int who=mode==ViewMode.Map ? (int)state.Next :
-            messageTime>0 ? speakerId : InGarden || AtNanis || bagOpen ? Chiku : (int)Here;
-        string name=mode==ViewMode.Map ? Town.Names[who] : DistrictName();
+            messageTime>0 ? speakerId : AtNanis?Nani:InGarden || bagOpen ? Chiku : (int)Here;
+        bool supperMap=mode==ViewMode.Map && SupperStop>=0;
+        if(supperMap)who=SupperStop==0?Chiku:Nani;
+        string name=supperMap?"Supper for four":mode==ViewMode.Map ? Town.Names[who] :
+            bagOpen?"Supper for four":DistrictName();
         float w=Mathf.Min(1035,Mathf.Max(365,hintStyle.CalcSize(new GUIContent(sentence)).x+135));
         guidance=new Rect(32,29,brief?94:w,94);
         Panel(guidance,Cream);
@@ -189,6 +198,7 @@ public partial class AfterTheRain
             Line(dot+new Vector2(-5,-1)*a,dot+new Vector2(0,4)*a,3*a,Ink);
             Line(dot+new Vector2(5,-1)*a,dot+new Vector2(0,4)*a,3*a,Ink);
         }
+        RaceHints();
         if(Here==Place.Forest)
         {
             for(int i=0;i<3;i++)
@@ -208,7 +218,7 @@ public partial class AfterTheRain
             if(state.HasGift || state.brought && state.seated && !state.guest) Beacon(Project(Table,74));
             else if(state.brought && !state.seated) Beacon(Project(Pillow,14));
         }
-        if(Here==Place.Lane && state.boatsSailed==0) Beacon(Project(props.BoatPoint(0),32));
+        if(!InGarden && Here==Place.Lane && state.boatsSailed==0) Beacon(Project(props.BoatPoint(0),32));
         bool next=Here!=state.Next && (!state.guest || state.HasGift || !state.printed) && (Here!=Place.Lane || state.boatsSailed>0);
         if(next || highlight>clock)
         {
@@ -250,7 +260,7 @@ public partial class AfterTheRain
             for(int i=0;i<Town.Pins.Length;i++)
             {
                 Vector2 pos=top+PinAt(i)*liftScale;
-                bool next=i==(int)state.Next;
+                bool next=SupperStop<0 && i==(int)state.Next;
                 if(next) Ring(pos,117,Cream,3);
                 Portrait(pos,i,92,next?Gold:Cream);
             }
@@ -365,7 +375,8 @@ public partial class AfterTheRain
         if(SupperButton(p))return true;
         if(guidance.Contains(p))
         {
-            if(mode==ViewMode.Map) Tap(PinAt((int)state.Next));
+            if(mode==ViewMode.Map && SupperStop>=0)GoForSupper(SupperStop);
+            else if(mode==ViewMode.Map) Tap(PinAt((int)state.Next));
             else {
                 hintUntil=clock+7;
                 highlight=clock+3;

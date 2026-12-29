@@ -71,6 +71,7 @@ public partial class AfterTheRain
             }
             if(town.Upper) {WalkTo(Unproject(p));return;}
         }
+        if(room<0 && TapRiver(p))return;
         if(room<0 && Near(p,Project(Town.Wheel,244),204*Stage.W/span))
         {
             WalkTo(Town.Wheel+new Vector2(0,126),()=>{
@@ -85,7 +86,6 @@ public partial class AfterTheRain
             for(int i=0;i<3;i++)
             {
                 int n=i;
-                if(Near(p,Boat(i),50)) {Sail(i);return;}
                 if(Near(p,Motif(i),72))
                 {
                     WalkTo(Town.Marks[i]+new Vector2(0,71),()=>{
@@ -171,21 +171,6 @@ public partial class AfterTheRain
         WalkTo(ground);
         rippleAt=goal;
         rippleTime=state.lessMotion?0:.42f;
-    }
-
-    void Sail(int i)
-    {
-        var aim=props.BoatPoint(i);
-        WalkTo(aim+new Vector2(48,51),()=>{
-            Visitor.LookAt(aim);
-            props.Launch(i);
-            rippleAt=aim;
-            rippleTime=.55f;
-            state.boatsSailed++;
-            Sound(drop);
-            Say(Sheela,state.boatsSailed==1 ? "It floats! Can you send the others?" : "One more race?");
-            Save();
-        });
     }
 
     string FriendLine(int friend)

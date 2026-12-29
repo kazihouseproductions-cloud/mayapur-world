@@ -8,11 +8,12 @@ The visiting friend follows a trail from the puddle by Sheela’s house to a tea
 
 Chiku is inviting Nani and two friends to supper. Children can garden before meeting him. The game counts ingredients and meals they already have. The last plate brings all four guests to the table.
 
-1. Open the yellow backpack or the map and choose **Farm**. You can also walk west from the smooth-roofed house. Tap Chiku between the fruit trees.
-2. Tap the seed crate four times and plant four separate mounds in either bed. Both beds have six plots. Collect four portions of water from the well. Tap each planted seed to water it. The dark soil grows a sprout, then an orange carrot after four seconds. Tap to harvest.
-3. Tap the red fruit trees four times in total. Each carries three fruit. The well and seed crate each hold six portions. A depleted source refills after eight seconds of play. Each backpack pocket can carry six of a kind.
-4. Choose **Nani’s** in the backpack or on the map. Tap the door of the green house. Each of the four houses has a separate stove on the ground floor. Put one fruit and one vegetable in the pot with a tap. Wait three seconds for the lid to lift. Tap again to put the meal in the backpack. If a pocket is full, food stays where it is.
+1. Open the yellow backpack or the map and choose the carrot marked **Farm**. You can also walk west from the smooth-roofed house. Tap Chiku between the fruit trees.
+2. Tap the crate once. Pick four mounds across the two beds. You can tap several patches in succession. A drag or opening the map cancels pending work without spending anything on the remaining patches.
+3. Collect water at the well and tap one planted seed. Chiku shares the watering if you have spare water. Each sprout needs four seconds. Pick fruit from both trees while you wait, then tap the orange carrots to harvest. The crate and well each have six portions, each tree three fruit. The backpack has room for six of each item. An empty source refills in eight seconds of play.
+4. Choose **Nani’s** by her portrait in the backpack or on the map. Tap the green house door. Every house has its own stove. Tap the stove to cook one fruit and one vegetable per missing plate. Four pairs can cook together. The lid lifts after three seconds. Tap the pot again to pack the food. If you leave it in another kitchen, open the backpack for a shortcut back. Packed meals, meals in pots and served plates all count toward the four.
 5. Tap Nani’s dining table once for each meal. The four dots beside the backpack track served plates. The last delivery seats Chiku, Nani and both friends. Before supper, Friend 1 is at Chiku’s lab and Friend 2 is upstairs in Sheela’s house. Chiku is also available for pattern hunting in Mayabon when you visit the forest.
+6. After supper, bring an extra meal to a guest by tapping them directly. Tapping the full table costs nothing. **Cook supper again** in the backpack begins another invitation while keeping crops, food, stoves, boat history and tea-party progress.
 
 ## What we are testing
 
@@ -20,7 +21,7 @@ Will a child still want to play after the story ends? Watch for a second boat ra
 
 | Goal | Build decision | Acceptance check |
 | --- | --- | --- |
-| Keep the old work usable | Branch from the interaction prototype and include the uncommitted supper and portrait revisions in a separate checkpoint. | The original project stays unchanged and the supper scene still opens. |
+| Keep the old work usable | Branch from the interaction prototype and include the uncommitted supper and portrait revisions in a separate checkpoint. | The original project stays unchanged and the earlier supper scene still opens. |
 | Keep the illustrated world recognizable | Use the smooth green roof, the original Little Town picture and a controlled 3D view of the measured character models. | Check the running game against the lane, forest, yard and garden references. Check opposite cheek features and relative heights. |
 | Let a child explore | Support taps, dragging anywhere, mouse, keys, pinch zoom, a stationary portrait map and a cloud menu. | Reach every place, cancel a walk, check that empty map taps and dragging do nothing, return to the same spot and resume after pausing. |
 | Give the child a choice that matters | Discover a pattern in Mayabon, decorate a pot with Baagh, then make room at Kumira’s table. Leave the paper boats playable throughout. | The child sees the same pattern and paint at tea and a friend responds to the choice. |
@@ -34,7 +35,7 @@ Little Town is the ground plan. Look for the pair of houses north of the Mela, t
 
 **What is playable**. The four visits share one continuous scene. Walk the four canal crossings and Mayabon’s bamboo bridge, visit the garden and walk along the quay. Tap the Ferris wheel to spin the eight gondolas. The streets, market, theatre, clinic, palace, boat and fields are modelled landmarks. Only the four named homes have interiors. Sampan and the small boats are viewed from the quay. The new supper activity shares this scene. The greybox is still available separately.
 
-**How the places were matched**. The supplied Little Town artwork determines street layout. The [archived map legend](https://docs.google.com/presentation/d/13IF38Zyefe8TEI_uoanPQzqbiYG86b4CuuzuTIoQdBY/edit#slide=id.p) and [Town Map GDD](https://docs.google.com/document/d/1nYpKuSgnW9sqJM062mlkYM9mHX5SSlJBsx8iu2Tis4I/edit) inform names and activities. They describe an earlier town. We use the northern green house with the pink roof for Nani and the southeastern art house for Baagh. The aerial artwork does not label individual houses. The forest glade, porch depths, walkways and house interiors are modelled interpretations. The original painting remains the visual reference for the smooth roof.
+**How the places were matched**. The supplied Little Town artwork determines street layout. The [archived map legend](https://docs.google.com/presentation/d/13IF38Zyefe8TEI_uoanPQzqbiYG86b4CuuzuTIoQdBY/edit#slide=id.p) and [Town Map GDD](https://docs.google.com/document/d/1nYpKuSgnW9sqJM062mlkYM9mHX5SSlJBsx8iu2Tis4I/edit) inform names and activities. They describe an earlier town. We use the northern green house on the east bank with the pink roof for Nani and the southeastern art house for Baagh. The aerial artwork does not label individual houses. The forest glade, porch depths, walkways and house interiors are modelled interpretations. The original painting remains the visual reference for the smooth roof.
 
 ### Town legend
 
@@ -51,7 +52,7 @@ The four town crossing centres are (699, 334), (1238, 334), (938, 537) and (1164
 
 ## Try it
 
-1. Tap a paper boat on the lane. It glides away. Tap it again to send it back. The races are optional.
+1. Tap a paper boat. Sheela takes a second boat. A portrait marks yours. Tap the water early in the race to send a wave. Later splashes change the wake but add no speed. Watch a race without helping, then try again. Walking away ends the race.
 2. Follow the path behind the small yellow field to the northwest. It leads to the pond. Cross the bamboo bridge to Mayabon and tap a leaf, flower or firefly. You can change your mind. The four portraits on the overview are optional shortcuts.
 3. Walk back past the palace and across the western bridge. Go south through the Mela and east across the centre bridge to Baagh’s green house. Choose a paint bowl and tap the pot. Painting is possible at any time. Printing needs a forest pattern.
 4. Return to Kumira’s garden by the pink arch. Tap the tea table to bring out the pot. Tap the spare coral cushion, then the teapot. Baagh joins the gathering and recognizes the pattern. The child has made a place for a friend who helped.
@@ -67,7 +68,7 @@ The four town crossing centres are (699, 334), (1238, 334), (938, 537) and (1164
 | Change view | Pinch inward for the map, then again for the clouds. Spread to come closer. Mouse scroll works too. | Minus moves out, equals moves in. |
 | Pause | The cloud icon opens Continue and Settings. Continue returns to the map. The close button or your own portrait returns you to the same spot. | Escape backs out of settings or changes between map and play. |
 
-The gold ring suggests a next stop. Tap the hint portrait to reopen a tucked-away hint. On the map, the suggestion also takes you straight to the highlighted friend. Nothing costs stars. The four places stay available in any order. Hints are written in English. The two settings control sound effects and reduced motion. The settings choice for reduced motion shortens transitions and suppresses hops and sparkles.
+The gold ring suggests a next stop. Tap the hint portrait to reopen a tucked-away hint. On the map, tap the suggestion to travel to the highlighted destination. Nothing costs stars. The four places stay available in any order. Hints are written in English. The two settings control sound effects and reduced motion. The settings choice for reduced motion shortens transitions and suppresses hops and sparkles.
 
 ## How the project fits together
 
@@ -84,10 +85,12 @@ Open `Assets/Game/After the Rain.unity` and press Play. The bootstrap objects lo
 | World/Mayapur.bytes and Scripts/Town.cs | Street, interiors, palace gate, trees, water and props. Reads the Blender export and coordinates cutaways, contact shadows, blocks, deck height and map destinations. |
 | Scripts/WalkingGrid.cs | Direct, sliding movement and tap routing around solid shapes. Checks the segment between cells before accepting a move. |
 | Scripts/ExploreCamera.cs | Follow framing, ground projection and reversible zoom. |
+| Scripts/PaperRace.cs and Scripts/RiverPlay.cs | Two boats, their starting places, the splash, the winner and race feedback. |
 | Scripts/Activities.cs | Tap areas, approach points, friend responses, paper boat selection, placing the cushion and Baagh joining tea. |
 | Scripts/FriendModel.cs | Reads model meshes, anchors feet to the town and moves the limb and tail pivots. |
 | Scripts/RainProps.cs | Builds the folded boats, bench, paint dishes, pot, stamps and flower cushion. |
 | Scripts/Journal.cs | Hint, portrait, map, cloud settings and feedback drawing. |
+| Scripts/PlaytestRoutes.cs | Extra tests for quick inputs, two pots at once, replay, shortcuts and both race outcomes. |
 | Scripts/Playthrough.cs | Opt-in standalone test. Uses a separate save. |
 | Editor/GameplayBuild.cs | Windows and Android builds. The initial scene creation method is only for rebuilding the setup from source. It overwrites the setup scene. |
 
@@ -95,7 +98,7 @@ The old `SimpleTouchControls` supplies pointer tracking, taps, pinch thresholds,
 
 ### Saving and friend memory
 
-Local PlayerPrefs key `Mayapur.Town.1` holds the current stop, walking position, boat count, discovered shape, chosen paint, print, delivered pot, seat, guest and settings. Each completed action saves immediately. A walk saves after settling or leaving the app. Friends use these choices in authored responses. No online profiles, account, microphone or learning model is involved. The pot travels automatically. The backpack button opens five counters and shortcuts to the farm and Nani’s house. The counters appear automatically at the beds and indoors. The save includes every plot, supply, stove, pocket, invitation and plate. Timers pause on the map and while the app is closed. Saves from before the supper update start with empty pockets and retain the earlier outing. Supper in the greybox has its own save. On the first launch after the town update, the game uses the saved district’s meeting point and keeps the earlier story choices. The earlier image-based version used different local coordinates. Its original save stays separate.
+Local PlayerPrefs key `Mayapur.Town.1` holds the current stop, walking position, boat count, discovered shape, chosen paint, print, delivered pot, seat, guest and settings. Each completed action saves immediately. A walk saves after settling or leaving the app. Friends use these choices in authored responses. No online profiles, account, microphone or learning model is involved. The pot travels automatically. The backpack button opens five counters and shortcuts to the farm and Nani’s house. If a stove is in use elsewhere, a third shortcut leads back to that kitchen. The counters appear automatically at the beds and indoors. The save includes every plot, supply, stove, pocket, invitation and plate. Timers pause on the map and while the app is closed. Saves from before the supper update start with empty pockets and retain the earlier outing. Supper in the greybox has its own save. On the first launch after the town update, the game uses the saved district’s meeting point and keeps the earlier story choices. The earlier image-based version used different local coordinates. Its original save stays separate.
 
 ### Visual alignment
 
@@ -115,7 +118,7 @@ The camera stays on the designed side of each face. Characters keep the study po
 
 ### Builds and verification
 
-Use Unity 6000.5.7f1 with the Input System and Universal Render Pipeline already pinned in Packages. The menu **Mayapur → Build Windows playtest** makes a standalone player. The Android counterpart uses Android Build Support, SDK, NDK and OpenJDK. Switch the project to Android before using the Android build command. The old Android Playtest profile overrides the scene list for the greybox. Use the gameplay build command for this episode. Output defaults to the sibling folder `Supper Playtest`. Override it with `MAYAPUR_OUTPUT`.
+Use Unity 6000.5.7f1 with the Input System and Universal Render Pipeline already pinned in Packages. The menu **Mayapur → Build Windows playtest** makes a standalone player. The Android counterpart uses Android Build Support, SDK, NDK and OpenJDK. Switch the project to Android before using the Android build command. The old Android Playtest profile overrides the scene list for the greybox. Use the gameplay build command for this episode. Output defaults to the sibling folder `Playtest Revisions`. Override it with `MAYAPUR_OUTPUT`.
 
 The meshes are ready to use. To export from the original scale study again, run Blender 4.3 from the project root with the supplied `Tools/export_friends.py` and an external copy of `Mayapur-friends.blend`. The original study is left untouched.
 
@@ -124,7 +127,7 @@ blender -b "path/to/Mayapur-friends.blend" -P Tools/export_friends.py -- Assets/
 blender --factory-startup -b "path/to/Mayapur-friends.blend" -P Tools/build_town.py -- Assets/Game/World
 ```
 
-For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Use `-walkTown` on a separate clean run for continuous walking, indoor cutaways, raised deck, pier and ground projection checks. Use `-checkSupper` on a separate run to verify the earlier scene. Use `-checkKitchen` for the integrated supper route and `-resumeKitchen` immediately afterwards to check a fresh process. Each clean run resets the automated save. Run each resume check directly after its matching story. Keep the player window visible for graphics checks.
+For a repeatable Windows playthrough, launch these in order from the Windows build folder, letting each run exit. The test drives the same object handlers, travel, and save path through a separate key with an automated suffix. Each visible run writes snapshots and a log. Use `-walkTown` on a separate clean run for continuous walking, indoor cutaways, raised deck, pier and ground projection checks. Use `-checkSupper` on a separate run to verify the earlier scene. Run `-tryBoats -tryGarden -tryDinner` for the race and quick gardening route, and run `-tryReturn` separately for replay and navigation. Use `-checkKitchen` for the integrated supper route and `-resumeKitchen` immediately afterwards to check a fresh process. Each clean run resets the automated save. Run each resume check directly after its matching story. Keep the player window visible for graphics checks.
 
 ```powershell
 Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayapurTest "C:\Temp\RainQA" -logFile "C:\Temp\rain-first.log"' -Wait
@@ -142,13 +145,26 @@ Start-Process -FilePath ".\Mayapur World.exe" -ArgumentList '-force-d3d11 -mayap
 | One story and free play | The test tries an empty pot, changes from fireflies to leaves, paints a blue leaf pot, tries the cushion early, sets down the gift, makes a place and brings Baagh to tea. It checks that the boats remain playable. |
 | Persistent choices | A second process reloads tea with the original guest and pot. A coral flower pot replaces the first gift only after delivery. |
 
-The Windows build passed 288 checks. The supper run covers 136 checks, with two more after closing and reopening the player. The existing tests passed 82 checks for the connected town, 45 for the story and camera, 21 for returning to a saved outing and two for the separate greybox scene. The two map captures were byte-identical before and after input. These are automated checks of navigation and state. They do not measure enjoyment or a child’s ability to use the interface independently.
+The Windows build passed **328 automated checks** across eight runs. Counts include movement and setup. The two stationary map captures were byte-identical before and after input. These checks cover behaviour and saved progress. Enjoyment and independent use still need observation with children.
+
+| Windows route | Passed |
+| --- | ---: |
+| Completed save, new invitation and forgotten pot | 16 |
+| Race, quick gardening and family supper | 47 |
+| Kitchen rules and farm-to-table playthrough | 113 |
+| Kitchen after reopening | 2 |
+| Connected streets and interiors | 82 |
+| Tea story and camera | 45 |
+| Return to the saved outing | 21 |
+| Earlier greybox scene | 2 |
+
+See [five rounds of playtesting](Playtest-Review.md) for the original problems, changes, tap counts and open questions.
 
 ### Android playtest
 
 The Android build targets arm64-v8a, Android 8 or later, with the application ID `com.ogopogostudios.mayapurworld.gameplay`. It updates the previous gameplay APK when signed with the same key. The earlier greybox app can stay installed independently. The Android player uses a single-sample target. In the earlier town build, touch input on an Android 16 emulator at 1280 × 720 opened the blue house, climbed the staircase and returned to the ground floor. Dragging and tapping an empty area on the overview left the map unchanged. Chiku’s portrait opened Mayabon. Tapping the leaf walked the visitor across the bamboo bridge and triggered Chiku’s response. This check used a virtual device.
 
-For this supper build, the signed APK was installed on an Android 16 emulator at 1280 × 720. Touch input selected the farm, met Chiku, collected seeds and water, grew four carrots, picked from both trees and packed four meals at Nani’s stove. Closing and reopening the app with three plates served kept the fourth meal in the backpack. The last tap seated all four guests.
+The revised APK passed signature verification and installed on an Android 16 emulator at 1280 × 720. Using touch input, I started a race, splashed the water and opened the backpack. I tapped the carrot to reach Chiku, chose four plots in quick succession, watered one and saw him help with the others. I picked from both trees and harvested the carrots. Tapping Nani’s portrait took me to her house. I opened the door, cooked four servings together, picked them up and served three. I force-stopped the app. A cold launch restored the three full plates and the meal in the backpack. The fourth tap seated all four guests.
 
 The emulator log reported a missing Google Play AssetPackManager class at startup. All assets are included in the APK and the tested interactions ran locally. A future Play Asset Delivery build would need its own integration and test.
 

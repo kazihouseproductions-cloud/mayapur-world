@@ -89,23 +89,24 @@ public partial class AfterTheRain
         Check(InGarden && kitchen.AtFarm,"Chiku at farm");
         yield return TouchPoint(Project(Host,39));
         Check(Food.Invited,"Invited to supper");
-        for(int i=0;i<4;i++)yield return TouchPoint(SourcePoint(0));
+        yield return TouchPoint(SourcePoint(0));
         Check(Food.Count(Item.Seed)==4,"Seed crate");
         int[] chosen={0,4,8,10};
         foreach(int slot in chosen)yield return TouchPoint(BedPoint(slot));
         Check(Food.Count(Item.Seed)==0 && Food.beds[10]==SupperState.Crop.Sown,"Both beds planted");
         yield return Shot("02-seeds");
-        for(int i=0;i<4;i++)yield return TouchPoint(SourcePoint(1));
+        yield return TouchPoint(SourcePoint(1));
         Check(Food.Count(Item.Water)==4,"Collected water");
-        foreach(int slot in chosen)yield return TouchPoint(BedPoint(slot));
+        yield return TouchPoint(BedPoint(chosen[0]));
         Check(Food.Count(Item.Water)==0 && Food.beds[10]==SupperState.Crop.Growing,"Watered four plants");
         yield return Shot("03-sprouts");
         var plants=Outing.Load(key).supper;
         Check(plants.Invited && plants.beds[10]==SupperState.Crop.Growing && plants.stock[0]==2 &&
             plants.stock[1]==2 && plants.Count(Item.Water)==0,"Garden and backpack share a checkpoint");
-        for(int i=0;i<4;i++)yield return TouchPoint(SourcePoint(i<3?2:3));
+        yield return TouchPoint(SourcePoint(2));
+        yield return TouchPoint(SourcePoint(3));
         Check(Food.Count(Item.Fruit)==4,"Fruit from both trees");
-        yield return new WaitForSeconds(1.2f);
+        yield return new WaitForSeconds(2.6f);
         yield return Shot("04-harvest");
         foreach(int slot in chosen) yield return TouchPoint(BedPoint(slot));
         Check(Food.Count(Item.Vegetable)==4,"Four vegetables picked");
@@ -118,27 +119,24 @@ public partial class AfterTheRain
         Check(AtNanis && town.Cutaway(Kitchen),"Green house entry");
         yield return Shot("07-kitchen");
         if(!AtNanis || Food.Count(Item.Vegetable)!=4 || Food.Count(Item.Fruit)!=4)yield break;
+        yield return TouchPoint(StovePoint(Kitchen));
+        Check(Food.pans[Kitchen]==SupperState.Heat.Cooking && Food.Count(Item.Fruit)==0 &&
+            Food.Count(Item.Vegetable)==0,"Four pairs into the family pot");
+        yield return Shot("08-cooking");
+        var saved=Outing.Load(key).supper;
+        Check(saved.pans[Kitchen]==SupperState.Heat.Cooking && saved.Count(Item.Fruit)==0 &&
+            saved.InKitchen==4 && saved.Count(Item.Meal)==0,"Saved four servings in the stove");
+        yield return TouchPoint(StovePoint(Kitchen));
+        Check(Food.Count(Item.Meal)==0,"No early pickup");
+        float start=Time.time;
+        while(Food.pans[Kitchen]==SupperState.Heat.Cooking && Time.time-start<5)yield return null;
+        yield return Shot("09-ready");
+        yield return TouchPoint(StovePoint(Kitchen));
+        Check(Food.Count(Item.Meal)==4 && Food.pans[Kitchen]==SupperState.Heat.Off,"Pack the family pot");
         for(int i=0;i<4;i++)
         {
-            yield return TouchPoint(StovePoint(Kitchen));
-            Check(Food.pans[Kitchen]==SupperState.Heat.Cooking && Food.Count(Item.Fruit)==3-i &&
-                Food.Count(Item.Vegetable)==3-i,"One pair into stove "+i);
-            if(i==0)
-            {
-                yield return Shot("08-cooking");
-                var saved=Outing.Load(key).supper;
-                Check(saved.pans[Kitchen]==SupperState.Heat.Cooking && saved.Count(Item.Fruit)==3 &&
-                    saved.Count(Item.Meal)==0,"Stored cooking stage and both ingredient counts");
-                yield return TouchPoint(StovePoint(Kitchen));
-                Check(Food.Count(Item.Meal)==0,"No early pickup");
-            }
-            float start=Time.time;
-            while(Food.pans[Kitchen]==SupperState.Heat.Cooking && Time.time-start<5)yield return null;
-            if(i==0)yield return Shot("09-ready");
-            yield return TouchPoint(StovePoint(Kitchen));
-            Check(Food.Count(Item.Meal)==1 && Food.pans[Kitchen]==SupperState.Heat.Off,"Meal packed "+i);
             yield return TouchPoint(TablePoint);
-            Check(Food.served==i+1 && Food.Count(Item.Meal)==0 && kitchen.Sitting==(i==3),"Plate "+(i+1));
+            Check(Food.served==i+1 && Food.Count(Item.Meal)==3-i && kitchen.Sitting==(i==3),"Plate "+(i+1));
             if(i==2)yield return Shot("10-three");
         }
         yield return new WaitForSeconds(1);

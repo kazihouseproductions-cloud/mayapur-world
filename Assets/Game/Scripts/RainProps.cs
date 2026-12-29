@@ -15,7 +15,8 @@ public sealed class RainProps
     readonly Transform[] fleet = new Transform[3], marks = new Transform[3];
     readonly Renderer body;
     readonly Transform gift;
-    readonly float[] distance = {.13f,.405f,.795f}, speed = new float[3];
+    public readonly PaperRace race=new();
+    readonly Transform flags;
     readonly float[] start = new float[3];
     readonly Transform lip, brush;
     readonly Renderer bristles;
@@ -26,6 +27,7 @@ public sealed class RainProps
         boats = Stage.Group("Paper boats",parent);
         yard = Stage.Group("Baagh's paints",parent);
         tea = Stage.Group("One more place",parent);
+        flags=FinishFlags();
         for(int i=0;i<3;i++)
         {
             MakeBoat(i);
@@ -181,9 +183,25 @@ public sealed class RainProps
     }
 
     public static float WaterY(float x) => 1476+(x-316)*.25f+6*Mathf.Sin((x-316)*.006f);
-    public Vector2 BoatPoint(int i) {
-        float x=370+960*distance[i];
-        return new(x,WaterY(x));
+    public Vector2 BoatPoint(int i)=>race.Point(i);
+
+    Transform FinishFlags()
+    {
+        var group=Stage.Group("Race • bamboo finish posts",boats);
+        group.position=Town.XYZ(new(PaperRace.Finish,WaterY(PaperRace.Finish)),2);
+        for(int sign=-1;sign<=1;sign+=2)
+        {
+            var t=Stage.Group("Pennant",group);
+            t.localPosition=new Vector3(55,0,103*sign-13);
+            Stage.Solid(PrimitiveType.Cylinder,t,new(0,39,0),new(6,39,6),Colour("C88244"));
+            Ball(t,"FFBD39",new(0,79,0),Vector3.one*14);
+            Shape(t,"F75A48",new List<Vector3>{new(0,44,0),new(0,72,0),new(43,60,0)},
+                new List<int>{0,1,2});
+            Stage.Shadow(t,shade,34,19);
+        }
+        for(int i=-4;i<=4;i++)
+            Stage.Solid(PrimitiveType.Cube,group,new(0,1,16*i),new(13,1,14),Colour(i%2==0?"FFF5CF":"349B99"));
+        return group;
     }
 
     void MakeBoat(int i)
@@ -201,14 +219,12 @@ public sealed class RainProps
         }
     }
 
-    public void Launch(int i) => speed[i] = distance[i]>.55f ? -.54f : .54f;
 
     public void Float(float time,float dt)
     {
+        if(flags.gameObject.activeSelf!=race.Active)flags.gameObject.SetActive(race.Active);
         for(int i=0;i<3;i++)
         {
-            distance[i]=Mathf.Clamp01(distance[i]+speed[i]*dt);
-            speed[i]=Mathf.MoveTowards(speed[i],0,dt*.32f);
             var t=fleet[i];
             t.position=Town.XYZ(BoatPoint(i),3.1f+Mathf.Sin(time*3+i)*1.65f);
             t.rotation=Quaternion.Euler(0,19,4*Mathf.Sin(time*2.55f+i));

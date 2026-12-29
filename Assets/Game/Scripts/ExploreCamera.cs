@@ -107,6 +107,15 @@ public partial class AfterTheRain
         }
         pitch=Mathf.Lerp(pitch,42,farm);
         angle=Mathf.Lerp(angle,-3,farm);
+        if(room<0 && raceView>0 && !state.lessMotion)
+        {
+            float framing=Mathf.SmoothStep(0,1,raceView);
+            width=Mathf.Lerp(width,1390,framing);
+            bias=Vector2.Lerp(bias,new Vector2(836,1605)-p,framing);
+            rise=Mathf.Lerp(rise,.12f,framing);
+            pitch=Mathf.Lerp(pitch,41,framing);
+            angle=Mathf.Lerp(angle,-6,framing);
+        }
         float floorY=room==1 ? Visitor.root.position.y-6:0;
         if(snap || state.lessMotion)
         {

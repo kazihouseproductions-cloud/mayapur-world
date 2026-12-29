@@ -62,6 +62,8 @@ public sealed class Outing
             {
                 // The first town saves predate the garden. Keep their whole outing.
                 if(o.supper==null || !o.supper.CompleteSave)o.supper=new SupperState();
+                // In the original save a lit stove held exactly one serving.
+                if(o.supper.servings?.Length!=4)o.supper.servings=new int[4];
                 return o;
             }
         }

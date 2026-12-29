@@ -47,6 +47,18 @@ public partial class AfterTheRain
     IEnumerator SmokeTest()
     {
         yield return new WaitForSeconds(.7f);
+        var flags=System.Environment.GetCommandLineArgs();
+        if(System.Array.IndexOf(flags,"-tryGarden")>=0 || System.Array.IndexOf(flags,"-tryBoats")>=0 ||
+            System.Array.IndexOf(flags,"-tryDinner")>=0 || System.Array.IndexOf(flags,"-tryReturn")>=0)
+        {
+            if(System.Array.IndexOf(flags,"-tryBoats")>=0)yield return TryBoats();
+            if(System.Array.IndexOf(flags,"-tryGarden")>=0)yield return TryGarden();
+            if(System.Array.IndexOf(flags,"-tryDinner")>=0)yield return TryDinner();
+            if(System.Array.IndexOf(flags,"-tryReturn")>=0)yield return TryReturn();
+            Debug.Log("MAYAPUR TEST "+(failed?"FAILED":"PASSED")+" checks="+checks);
+            Application.Quit(failed?1:0);
+            yield break;
+        }
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-resumeKitchen")>=0)
         {
             Check(AtNanis && Food.Together && kitchen.Sitting,"Reopen at supper with four guests");

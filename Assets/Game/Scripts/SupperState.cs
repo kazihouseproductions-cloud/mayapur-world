@@ -19,6 +19,20 @@ public sealed class SupperState
     public float[] growing=new float[Plots];
     public Heat[] pans=new Heat[4];  // one independent pot per house
     public float[] cooking=new float[4];
+    public int[] servings=new int[4];
+
+    public int Portions(int room)=>pans[room]==Heat.Off ? 0 : Mathf.Clamp(servings[room],1,Guests);
+
+    public int NextStove()
+    {
+        int waiting=-1;
+        for(int i=0;i<pans.Length;i++)
+        {
+            if(pans[i]==Heat.Ready)return i;
+            if(pans[i]==Heat.Cooking)waiting=i;
+        }
+        return waiting;
+    }
 
     public bool Invited => served>=0;
     public bool Together => served==Guests;
@@ -28,7 +42,7 @@ public sealed class SupperState
         get
         {
             int count=0;
-            foreach(var pan in pans)if(pan!=Heat.Off)count++;
+            for(int i=0;i<pans.Length;i++)count+=Portions(i);
             return count;
         }
     }
@@ -42,6 +56,32 @@ public sealed class SupperState
         if(Invited) return "One fruit and one vegetable make a meal.";
         served=0;
         return "Let’s cook four meals for Nani’s table!";
+    }
+
+    public int Planted(Crop phase)
+    {
+        int n=0;
+        foreach(var bed in beds)if(bed==phase)n++;
+        return n;
+    }
+
+    // Count existing crops and meals first. A family trip only picks what
+    // is missing. After that, ordinary single pickups are still available.
+    public int PairsNeeded => Invited && !Together?
+        Mathf.Max(0,Guests-served-Count(Item.Meal)-InKitchen):0;
+    public int MissingVeg => Mathf.Max(0,PairsNeeded-Count(Item.Vegetable));
+    public int Unplanted => Mathf.Max(0,MissingVeg-Plots+Planted(Crop.Empty));
+    public int MissingFruit => Mathf.Max(0,PairsNeeded-Count(Item.Fruit));
+
+    public bool Gather(int source,out string tip)
+    {
+        int wanted=source==0 ? Unplanted-Count(Item.Seed) :
+            source==1 ? Unplanted+Planted(Crop.Sown)-Count(Item.Water) : MissingFruit;
+        int amount=Mathf.Clamp(wanted,1,stock[source]>0?stock[source]:1);
+        if(!Pick(source,out tip))return false;
+        for(int n=1;n<amount;n++)
+            if(!Pick(source,out _))break;
+        return true;
     }
 
     public bool Pick(int source,out string tip)
@@ -93,22 +133,42 @@ public sealed class SupperState
                 if(Count(Item.Fruit)==0 || Count(Item.Vegetable)==0)
                 { tip="Bring one fruit and one vegetable from the farm."; return false; }
                 if(Count(Item.Meal)>=Capacity) { tip="Six meals packed. Serve one first."; return false; }
-                bag[(int)Item.Fruit]--;
-                bag[(int)Item.Vegetable]--;
+                // Each plate still costs one pair. Other pots, packed food
+                // and served plates count toward the four-person invitation.
+                if(Invited && !Together && PairsNeeded==0)
+                {
+                    tip=InKitchen>0?"You have enough. Collect the other pot.":"We have enough! Take it to the table.";
+                    return false;
+                }
+                int pairs=Mathf.Min(Count(Item.Fruit),Count(Item.Vegetable));
+                int quantity=Mathf.Min(pairs,Invited && !Together?PairsNeeded:1);
+                servings[room]=quantity;
+                bag[(int)Item.Fruit]-=quantity;
+                bag[(int)Item.Vegetable]-=quantity;
                 pans[room]=Heat.Cooking;
                 cooking[room]=CookTime;
-                tip="Cooking! Tap again when the lid comes off.";
+                tip=quantity==1?"One serving! Wait for the lid to lift.":quantity+" servings! Wait for the lid to lift.";
                 return true;
             case Heat.Cooking:
                 tip="Almost ready. Wait for the lid to lift.";
                 return false;
             default:
                 if(Count(Item.Meal)>=Capacity) { tip="Backpack full. Your meal stays warm here."; return false; }
-                bag[(int)Item.Meal]++;
-                pans[room]=Heat.Off;
-                tip=Invited?"Meal packed! Tap Nani’s table to serve.":"Meal packed! Meet Chiku at the farm.";
+                int packed=Mathf.Min(Portions(room),Capacity-Count(Item.Meal));
+                servings[room]=Portions(room)-packed;
+                bag[(int)Item.Meal]+=packed;
+                if(servings[room]==0)pans[room]=Heat.Off;
+                tip=Together?"Pick a friend for a second helping.":Invited?
+                    (packed==1?"One meal packed.":packed+" meals packed!")+" Tap Nani’s table.":"Meal packed! Meet Chiku at the farm.";
                 return true;
         }
+    }
+
+    public bool Share()
+    {
+        if(!Together || Count(Item.Meal)==0)return false;
+        bag[(int)Item.Meal]--;
+        return true;
     }
 
     public bool Serve(out string tip)
@@ -118,7 +178,13 @@ public sealed class SupperState
         if(Count(Item.Meal)==0) { tip="Take a cooked meal from the stove first."; return false; }
         bag[(int)Item.Meal]--;
         served++;
-        tip=Together?"Chiku, Nani and both friends are here!":served+" of 4 served. A place for everyone!";
+        tip=served switch
+        {
+            1=>"One for Chiku. Can you set my place?",
+            2=>"That’s mine! Two more friends to feed.",
+            3=>"Three plates. One more and we can eat!",
+            _=>"Everyone’s here! We made supper together."
+        };
         return true;
     }
 
