@@ -47,6 +47,23 @@ public partial class AfterTheRain
     IEnumerator SmokeTest()
     {
         yield return new WaitForSeconds(.7f);
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-resumeKitchen")>=0)
+        {
+            Check(AtNanis && Food.Together && kitchen.Sitting,"Reopen at supper with four guests");
+            Check(Food.Count(SupperState.Item.Meal)==0 && Food.pans[SupperView.Kitchen]==SupperState.Heat.Off,
+                "No extra meal after relaunch");
+            yield return Shot("12-return");
+            Debug.Log("MAYAPUR TEST "+(failed?"FAILED":"PASSED")+" checks="+checks);
+            Application.Quit(failed?1:0);
+            yield break;
+        }
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-checkKitchen")>=0)
+        {
+            yield return KitchenTrip();
+            Debug.Log("MAYAPUR TEST "+(failed?"FAILED":"PASSED")+" checks="+checks);
+            Application.Quit(failed?1:0);
+            yield break;
+        }
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-checkSupper")>=0)
         {
             // Additive for this check only. Leave both production scenes untouched.

@@ -54,6 +54,7 @@ public partial class AfterTheRain
             return;
         }
 
+        if(TrySupper(p))return;
         int room=Town.Inside(state.feet);
         if(room==1)
         {
@@ -156,9 +157,9 @@ public partial class AfterTheRain
             var house=Town.Homes[i];
             var entry=house.At(i==0?201:0,i==0?265:243);
             if(room<0 && (Near(p,Door(i),Mathf.Max(50,61*Stage.W/span)) ||
-                i!=2 && Near(p,Project(entry),Mathf.Max(45,58*Stage.W/span))))
+                i<2 && Near(p,Project(entry),Mathf.Max(45,58*Stage.W/span))))
             {
-                WalkTo(house.center,()=>Sound(knock));
+                WalkTo(i==SupperView.Kitchen?house.At(-142,71):house.center,()=>Sound(knock));
                 return;
             }
             if(room==i && Near(p,Project(house.door),Mathf.Max(55,46*Stage.W/span)))

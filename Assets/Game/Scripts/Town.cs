@@ -33,13 +33,14 @@ public sealed class Town
         if(Inside(p)==2)return Place.Yard;
         return (Place)closest;
     }
-    // Three rooms share the footprint of the exterior. The missing near walls
+    // Rooms share the footprint of the exterior. The missing near walls
     // keep the player visible from the fixed three-quarter camera.
     public sealed class House
     {
         public readonly Vector2 center,right,front;
         readonly float w,d;
         public readonly Vector2 door;
+        public float Depth=>d;
         public House(float x,float y,float width,float depth,float angle)
         {
             center=new(x,y);w=width;d=depth;
@@ -62,7 +63,7 @@ public sealed class Town
             return u>w-18 || v<18-d || v>d-18 && u>34;
         }
     }
-    public static readonly House[] Homes={new(434,994,218,154,31),new(1154,1250,201,125,31),new(1966,4230,261,150,0)};
+    public static readonly House[] Homes={new(434,994,218,154,31),new(1154,1250,201,125,31),new(1966,4230,261,150,0),new(1187.2f,2866.5f,232,167,0)};
     public static int Inside(Vector2 p)
     {
         for(int n=0;n<Homes.Length;n++) if(Homes[n].Inside(p)) return n;
@@ -159,7 +160,7 @@ public sealed class Town
         }
     }
     readonly List<Mesh> meshes=new();
-    readonly GameObject[] shells=new GameObject[3], rooms=new GameObject[3];
+    readonly GameObject[] shells=new GameObject[Homes.Length], rooms=new GameObject[Homes.Length];
     static int Cell(float f)=>Mathf.FloorToInt(f/180);
     readonly Dictionary<int,List<Obstacle>> cells=new();
     readonly Material surface;
@@ -198,6 +199,15 @@ public sealed class Town
         }
         return amount;
     }
+    readonly Dictionary<string,GameObject> props=new();
+    public Transform Prop(string name,Transform parent,Vector2 p,float height,float yaw=0)
+    {
+        var copy=Object.Instantiate(props[name],parent);
+        copy.name=name;
+        copy.transform.SetPositionAndRotation(XYZ(p,height),Quaternion.Euler(0,yaw,0));
+        copy.SetActive(true);
+        return copy.transform;
+    }
     public int MeshCount => meshes.Count;
     public Town(Transform parent,TextAsset data,Material material,Material shade,Texture2D reference)
     {
@@ -223,6 +233,7 @@ public sealed class Town
         {
             string name=reader.ReadString();
             var go=Stage.Group(name,root).gameObject;
+            if(name.StartsWith("Supper/")) {props.Add(name.Substring(7),go);go.SetActive(false);}
             if(name.StartsWith("Shell "))shells[name[6]-'0']=go;
             if(name.StartsWith("Room "))rooms[name[5]-'0']=go;
             if(name=="Upstairs") upper=go;

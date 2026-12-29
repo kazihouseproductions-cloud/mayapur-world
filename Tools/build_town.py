@@ -171,8 +171,10 @@ def street():
             x=1058+414*x;y=1234+414*y
             dy=0
             if name in ('Carrot','Carrot top','Garden plot','Cabbage','Cabbage leaf','Watering can','Spout','Rose','Handle') and key=='03':dy=142
+            # Leave the full near row of the new kitchen garden in view.
+            if key=='03' and (x+144)**2+(y-1638)**2<164**2:dy=245
             if key=='03' and name=='Tree trunk':
-                sight(x,y,140,281,True);block(x,y,37);contact(x,y,250)
+                sight(x,y+dy,140,281,True);block(x,y+dy,37);contact(x,y+dy,250)
             if key=='03' and name=='Hedge':contact(x,y,146)
             if name=='Lotus basin':block(x,y,134);contact(x,y,350)
             if name=='Garden plot':block(x,y+dy,105,72,31);contact(x,y+dy,300,260)
@@ -556,8 +558,8 @@ def yard():
     pot(320,3126,18,gold,False,194)
 def interior(i,x,y,w,d,a):
     section('Room '+str(i))
-    col=['F89D75','B795E0','81BD73'][i]
-    accent=['4AAB92','5879BE','EE8868'][i]
+    col=['F89D75','B795E0','81BD73','79C69D'][i]
+    accent=['4AAB92','5879BE','EE8868','FB9067'][i]
     def P(dx,dy):
         u,v=rot(dx,dy,a);return x+u,y+v
     def b(dx,dy,z,W,D,H,c,r=2):
@@ -581,14 +583,14 @@ def interior(i,x,y,w,d,a):
     disc(x,y,w*.37,d*.39,5.4,'FFF1BE',32)
     for u,v in rings(6):disc(x+u*23,y+v*23,5.55,11,11,accent,12)
     # Reading nook, worktop and a character-specific collection.
-    if i!=1:
+    if i not in (1,3):
         b(-w+60,-d+45,19,92,53,33,accent,5)
         b(-w+60,-d+29,40,94,16,48,accent,6)
         for s in (-1,1):b(-w+60+20*s,-d+48,42,36,31,13,cream,6)
         block(*P(-w+60,-d+45),55,42,a)
     b(w-61,-d+41,24,87,50,43,'CC7753',6)
     b(w-61,-d+40,46,94,57,7,cream)
-    if i==2:
+    if i in (2,3):
         for k in range(3):pot(*P(w-87+k*26,-d+40),50/5,[gold,mint,'ED746D'][k],k==1,50)
     elif i==1:
         for k in range(5):b(w-89+k*11,-d+38,70,9,21,37+k%2*9,[gold,mint,'FA9C85'][k%3])
@@ -599,6 +601,22 @@ def interior(i,x,y,w,d,a):
             rod((X,Y,48),(X,Y,62+k*9),8,accent)
             orb(X,Y,65+k*9,10,10,10,[gold,'FF9272','77EBCA'][k])
     block(*P(w-61,-d+41),51,36,a)
+    # Keep the stove and table clear but the crop beds walkable.
+    block(*P(-150 if i==3 else 0,-d+46),51,41,a)
+    if i==3:
+        block(*P(5,4),111,85,a)
+        # Herb shelf, painted jars, flowers and a bread board.
+        b(0,-d+15,96,128,23,6,'DF9465')
+        for u,c in [(-44,'FE9863'),(-15,'64BBAB'),(15,'FFCA36'),(44,'E98165')]:
+            pot(*P(u,-d+17),10,c,u==-44,99)
+        pot(*P(w-39,d-36),17,'EE7B5C',True,6)
+        block(*P(w-39,d-36),29)
+        for u in [-60,60]:
+            b(u,-d+14,87,5,8,19,'BE6F44')
+        b(0,-d+12,67,110,5,4,'BE6F44')
+        for u in [-32,0,32]:
+            rod((*P(u,-d+19),66),(*P(u,-d+19),39),2,'985634')
+            orb(*P(u,-d+19),35,7,3,10,'FFCC7B')
     if i!=1:return
     # The landing is always part of the stair mesh. Keep the well open above it.
     for k in range(14):
@@ -730,7 +748,7 @@ def terrain():
             orb(x,-2139,-57,386,360,rng.randint(351,689),['5FB36E','69BB63','98C954'][i%3],16)
             tree(x+79,-1500,256+28*(i%3),'73AF3F',2 if i%3 else 1)
     section('Nanu garden / paddy')
-    for u,v,w,d,c in [(779,252,51,63,'FBD84B'),(1374,312,122,98,'FBE04F'),(1560,312,218,98,'A1D167'),
+    for u,v,w,d,c in [(1374,312,122,98,'FBE04F'),(1560,312,218,98,'A1D167'),
                        (1435,423,150,94,'97C656'),(1596,423,158,94,'FFDA41'),(1468,543,92,139,'F4A28E'),
                        (1596,543,153,139,'85BF5A'),(1487,676,83,89,'B2D966'),(1604,683,132,103,'FEDA3C')]:
         x,y=at(u,v)
@@ -741,8 +759,13 @@ def terrain():
                 for s in [-1,0,1]:orb(X+s*11,Y,16,6,4,21,'F8EF89' if c[0]=='F' else '64A442',6,t=s*34)
 def building(u,v,w,d,stories,front,roof,style=0,label='Home'):
     x,y=at(u,v)
-    section(label+' '+str(u))
-    block(x,y,w/2+13,d/2+15);contact(x,y,w*1.68,d*1.63)
+    if u==1051 and v==408:
+        section('Shell 3')
+        w,d=464,334
+    else:
+        section(label+' '+str(u))
+        block(x,y,w/2+13,d/2+15)
+    contact(x,y,w*1.68,d*1.63)
     H=stories*119+42
     sight(x,y,w*.56,H+80)
     for i in range(stories):
@@ -942,6 +965,153 @@ def dock():
         x=rng.uniform(-5640,5500);y=rng.uniform(7000,8860)
         disc(x,y,rng.uniform(13,77),rng.uniform(3,7),-19,'92E5EA',10)
 
+# Reusable props have local origins. Town loads one mesh per shape, and
+# SupperView shares them across beds, kitchens and place settings.
+def supper():
+    def prop(name): section('Supper/'+name)
+    def leaves(x,y,z,size=1):
+        for j,(dx,dy) in enumerate(rings(5)):
+            orb(x+dx*8*size,y+dy*8*size,z+7*size,6*size,5*size,13*size,
+                ['A7D62A','539F3F','97CE3F','63B53C','B7DF4E'][j],12,axis=(dx,dy,1.25))
+    wood='C27947'
+    section('Kitchen garden')
+    disc(-302,1185,450,318,1.9,'BDD85F',60,.026)
+    disc(-302,1178,416,286,2.1,'ECDC88',60,.03)
+    for x in [-437,-167]:
+        box(x,1254,6,229,181,11,wood,5)
+        box(x,1254,12,223,174,8,'F6AE69',4)
+        box(x,1254,15,211,161,6,'A75E39',3)
+    for x in [-490,-114]:
+        y=1045
+        block(x,y,36);contact(x,y,197,143)
+        rod((x,y,0),(x,y,136),21,'95482D',12,14)
+        for s in [-1,1]:
+            rod((x,y,56),(x+s*54,y,126),12,'95482D',8)
+            orb(x+s*41,y,141,71,65,65,'68AD37' if s<0 else '84C231',22)
+        orb(x-8,y,172,86,70,62,'93C939',22)
+        leaves(x+48,y+5,5,1.26);leaves(x-42,y+18,5,.96)
+    for i in range(12):
+        x=-620+i*57
+        box(x,918,32,13,13,64,'CF8949',4)
+        orb(x,918,64,8,8,8,'F2AE60')
+    for z in [26,51]:box(-306,918,z,646,8,9,'EBAC62',3)
+    block(-306,918,334,16)
+    for x,y in [(-610,1394),(-46,1397),(-323,1002),(-589,1095),(29,1081)]:
+        leaves(x,y,4,1.4)
+        for i in range(3):
+            X=x+i*14-15
+            rod((X,y,2),(X,y,34+i%2*9),2,'79A942')
+            orb(X,y,34+i%2*9,7,7,7,['FFF7D2','FFD33B','FF8A69'][i])
+    for x in [-606,2]:
+        block(x,1240,48,45);contact(x,1240,124)
+    # Seed crate with six individually removable beans.
+    box(-606,1240,23,87,64,43,'B3653B',5)
+    for z in [11,35]:
+        box(-606,1240,z,93,69,15,'F2A259',2)
+    box(-606,1240,44,80,56,5,'8A4931',2)
+    orb(-606,1276,24,15,3,15,cream)
+    orb(-606,1279,24,5,3,10,'AC5A26',10,t=32)
+    # Stone well with a dip bucket.
+    vase(2,1240,0,[(0,3),(44,3),(44,42),(49,46),(49,53),(35,53),(34,34),(0,32)],'E99B68')
+    vase(2,1240,0,[(44,39),(49,40),(49,53),(34,53),(34,45)],'FFE1A8')
+    for x in [-33,37]:rod((x,1232,0),(x,1232,103),5,wood)
+    rod((-42,1232,100),(46,1232,100),5,'D88440')
+    rod((2,1232,99),(2,1232,81),2,'A26040')
+    vase(2,1232,59,[(0,0),(12,0),(16,24),(13,24),(11,4),(0,4)],'45ACBA')
+    prop('Water')
+    orb(0,0,0,34,34,4,'29CCE6',22)
+    orb(8,12,3,12,3,1,'B7FFFF')
+    prop('Bean')
+    orb(0,0,0,9,8,13,'FFE37E',14,t=40)
+    orb(2,6,1,3,3,8,'DD8D2D',10,t=40)
+    prop('Apple')
+    for s in [-1,1]:orb(s*6,0,0,14,17,18,'FF4438',16)
+    rod((0,0,10),(4,0,25),2,wood)
+    orb(10,1,22,5,5,10,'C7ED45',12,t=62)
+    orb(-8,14,9,4,3,5,'FFBB98')
+    for j,name in enumerate(['Soil','Sown','Growing','Ripe']):
+        prop(name)
+        orb(0,0,0,30,32,7,['D08352','C37244','683B2C','7D4831'][j],16)
+        if j==0:orb(0,0,6,12,13,2,'985536')
+        if j==1:
+            for x in [-9,9]:orb(x,1,7,6,7,8,'FFE079',12,t=34)
+        if j==2:leaves(0,0,6,.78)
+        if j==3:
+            vase(0,0,3,[(3,0),(11,8),(17,24),(16,29),(10,32),(0,33)],'FF8028',18)
+            leaves(0,0,34,1.12)
+            for z in [15,24]:orb(2,15,z,7,2,1.3,'FFB442')
+    prop('Stove')
+    box(0,0,24,84,62,47,'287D81',6)
+    box(0,0,50,90,69,9,'FFF2D0',4)
+    box(0,32,21,59,4,28,'173E4A',4)
+    for s in [-1,1]:orb(s*34,32,35,5,4,5,'FFB142')
+    rod((0,0,54),(0,0,58),27,'3B5151',n=24)
+    vase(0,0,58,[(0,0),(20,0),(26,7),(26,22),(28,24),(28,26),(22,26),(22,6),(0,6)],'F05A36')
+    for s in [-1,1]:box(s*29,0,77,17,8,6,'8A3825',3)
+    prop('Cooking')
+    orb(0,0,84,27,27,6,'FFAA49',18)
+    orb(0,0,92,7,7,6,'994739')
+    for x in range(-2,3):orb(x*10,36,20,6,3,10-abs(x)*2,'FFB12F')
+    prop('Steam')
+    for x in [-10,9]:
+        for j in range(3):orb(x+3*sin(j*3+x),0,j*11,4+j,4+j,6,'FFF9E7',10)
+    prop('Soup')
+    orb(0,0,82,23,23,5,'FFD14D',16)
+    for x in range(-1,2):orb(x*12,5,86,5,5,4,['FF7A19','84C437','FF4636'][x+1])
+    prop('Table')
+    for x in [-54,54]:
+        for y in [-30,30]:rod((x,y,0),(x,y,29),6,wood)
+    box(0,0,28,150,94,11,'CC7647',5)
+    box(0,0,33,151,95,7,'FFBF71',3)
+    box(0,0,37,27,93,2,'E95A43',1)
+    for i in range(5):orb(0,15*i-30,38,5,5,1,cream)
+    for x in [-37,37]:
+        for y in [-24,24]:
+            vase(x,y,36,[(0,0),(14,0),(19,5),(18,6),(13,3),(0,3)],'FFFAE4')
+    prop('Meal')
+    vase(0,0,0,[(0,0),(10,0),(15,10),(15,12),(0,12)],'51B9BC')
+    orb(0,0,12,14,14,4,'FFCE49')
+    for j,(a,b) in enumerate(rings(5)):
+        orb(8*a,8*b,15,4,4,4,['B4CA33','FB5D39'][j%2],8)
+    prop('Seat')
+    for x in [-16,16]:
+        for y in [-12,12]:rod((x,y,0),(x,y,14),4,wood)
+    box(0,0,15,47,39,8,'F4A259',4)
+    box(0,0,21,44,38,8,'FF896B',4)
+    # Nani and the two supper guests have the same simple mitten hands and
+    # opposite-side nose and smile as the visitor. Standing and seated legs differ.
+    for i,(fur,shirt) in enumerate([('C39AD3','008F83'),('E48559','F24350'),('71C5CA','915BBD')]):
+        for sit in [False,True]:
+            prop(['Nani','Friend1','Friend2'][i]+('Sitting' if sit else ''))
+            for s in [-1,1]:
+                if sit:
+                    orb(s*9,15,10,8,10,7,shirt,14)
+                    orb(s*9,21,4,7,6,9,'623C4A',14)
+                else:orb(s*9,0,9,8,9,12,'623C4A',14)
+                orb(s*17,5,25,6,7,13,fur,12,t=-19*s)
+                orb(s*16,1,32,7,8,9,shirt)
+                if i!=2:orb(s*18,0,70,9,7,10,fur,16)
+                else:orb(s*14,-3,74,7,6,15,fur,16,t=s*13)
+            orb(0,0,26,18,15,18,shirt,16)
+            if i==0:
+                vase(0,0,7,[(0,0),(22,0),(17,24),(0,24)],shirt)
+                orb(0,-9,78,14,12,10,'F6EBDB',16)
+                for j in [-1,0,1]:orb(7*j,13,35+abs(j)*2,3,3,3,'FFCF55')
+            else:
+                orb(0,14,26,6,3,6,'FFCA45')
+            orb(0,0,55,29,24,24,fur,24)
+            orb(1,7,47,28,18,15,'FFE0B7',22)
+            for s in [-1,1]:
+                ex=s*9+1
+                if i==0:
+                    orb(ex,22,58,10,5,11,'623344',20)
+                    orb(ex,23,58,9,5,10,cream,20)
+                else:orb(ex,22,58,8,5,10,cream,20)
+                orb(ex+1,26,57,4.6,3.4,6,'392333',16)
+                orb(ex+3,29,59,1.3,1,1.3,cream,8)
+            orb(28,12,50,4,4,4,'492338')
+            curve([(-14,22,48),(-11,24,46),(-7,25,46),(-5,25,47)],.85,'602734')
+
 street()
 terrain()
 offset(-1470,-1580)
@@ -955,8 +1125,9 @@ village()
 fair()
 palace()
 dock()
-for i,(x,y,w,d,a) in enumerate([(434,994,218,154,31),(1154,1250,201,125,31),(1966,4230,261,150,0)]):
-    sight(x,y,w+58,[418,399,326][i])
+supper()
+for i,(x,y,w,d,a) in enumerate([(434,994,218,154,31),(1154,1250,201,125,31),(1966,4230,261,150,0),(1187.2,2866.5,232,167,0)]):
+    sight(x,y,w+58,[418,399,326,317][i])
     interior(i,x,y,w,d,a)
 # Split batches by landmark so Unity frustum-culls them independently.
 with open(os.path.join(out,'Mayapur.bytes'),'wb') as raw, gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0,compresslevel=3) as f:

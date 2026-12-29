@@ -2,13 +2,15 @@
 
 Open this project with **Unity 6000.5.7f1**. Select **Assets/Game/After the Rain.unity**, press Play and click the Game view. The continuous 3D neighbourhood loads when play begins.
 
+**Supper for four** opens from the backpack in the top right. Choose **Farm**, tap Chiku between the fruit trees, get seeds from the crate and plant four patches. Get water from the well, water each seed and pick the orange carrots. Pick four fruit from the two trees. Choose **Nani’s** from the backpack or map and tap the green house door. Tap the stove to cook one fruit and one vegetable, then tap it again when the lid lifts. Tap the table to serve. Repeat for all four guests.
+
 Tap the gold door of the blue-roofed house, then tap the wooden staircase on the left. Walk across Sheela’s room or tap the stairs again to return. On the street, try the paper boats, cross the canal, spin the Mela wheel, or look for Chiku’s tree in Mayabon. Bring a pattern to Baagh’s green art house and carry your painted pot to Kumira’s tea party.
 
-Tap to walk or interact. Drag anywhere for the joystick or use WASD or the arrows. Pinch or scroll to zoom. On the stationary map, tap a friend for a shortcut or close it to return to the same spot. The four friend visits share one walkable town. Three houses have cutaway interiors. Most other landmarks are outdoor models.
+Tap to walk or interact. Drag anywhere for the joystick or use WASD or the arrows. Pinch or scroll to zoom. On the stationary map, tap a friend for a shortcut or close it to return to the same spot. The four friend visits share one walkable town. Four houses have cutaway interiors. Most other landmarks are outdoor models.
 
 [Playthrough, build instructions and test plan](docs/Gameplay-Prototype.md) · [Artwork and scale sources](docs/Art-Sources.md)
 
-The gameplay-prototype branch keeps the previous interactions in a separate scene. The two stories use independent state.
+The farm, suppers, paper boats and tea party share one 3D town and save. The earlier greybox scene is still available separately and keeps its own progress.
 
 ## Earlier interaction prototype
 

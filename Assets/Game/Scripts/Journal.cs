@@ -99,6 +99,9 @@ public partial class AfterTheRain
 
     string DistrictName()
     {
+        if(InGarden)return "Chiku’s farm";
+        if(AtNanis)return "Nani’s kitchen";
+        if(Near(state.feet,SupperView.Doorstep,310))return "Nani’s green house";
         var m=Town.Map(state.feet);
         if(Town.Inside(state.feet)==1)return town.Upper?"Sheela’s room":"Sheela’s house";
         if(Town.Inside(state.feet)==0)return "Chiku’s lab";
@@ -112,8 +115,10 @@ public partial class AfterTheRain
     }
     string Hint()
     {
-        if(mode==ViewMode.Map) return "Tap a friend to visit.";
+        if(mode==ViewMode.Map) return "Visit a friend, the farm or Nani’s house.";
         if(messageTime>0) return message;
+        if(InGarden || AtNanis || bagOpen)return SupperHint();
+        if(Near(state.feet,SupperView.Doorstep,310))return "Tap the green house door to go in.";
         if(Town.Inside(state.feet)==1)return town.Upper?"Tap the stairs to go back down.":"Tap the stairs on the left to go up.";
         if(Town.Inside(state.feet)>=0) return "Walk back through the door to go outside.";
         if(Vector2.Distance(state.feet,Town.Wheel)<582)return "Mayapur Mela! Tap the wheel for a spin.";
@@ -152,7 +157,7 @@ public partial class AfterTheRain
         string sentence=Hint();
         bool brief=mode==ViewMode.Play && messageTime<=0 && clock>hintUntil;
         int who=mode==ViewMode.Map ? (int)state.Next :
-            messageTime>0 ? speakerId : (int)Here;
+            messageTime>0 ? speakerId : InGarden || AtNanis || bagOpen ? Chiku : (int)Here;
         string name=mode==ViewMode.Map ? Town.Names[who] : DistrictName();
         float w=Mathf.Min(1035,Mathf.Max(365,hintStyle.CalcSize(new GUIContent(sentence)).x+135));
         guidance=new Rect(32,29,brief?94:w,94);
@@ -297,12 +302,14 @@ public partial class AfterTheRain
                 Guide();
                 MapIcon();
                 Hints();
+                SupperHud();
             }
             if(mode==ViewMode.Map && mapWeight>.95f)
             {
                 Guide();
                 CloseIcon();
                 CloudIcon(extraButton);
+                SupperHud();
             }
         }
         GUI.matrix=old;
@@ -355,6 +362,7 @@ public partial class AfterTheRain
         }
         if(mapButton.Contains(p)) {Back();return true;}
         if(mode==ViewMode.Map && extraButton.Contains(p)) {Zoom(1);return true;}
+        if(SupperButton(p))return true;
         if(guidance.Contains(p))
         {
             if(mode==ViewMode.Map) Tap(PinAt((int)state.Next));

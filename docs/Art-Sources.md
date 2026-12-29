@@ -47,3 +47,7 @@ Make an exact clean background plate for this 16:9 horizontal game frame. Only i
 ## Actors
 
 The original studio study `Around-Mayapur/Mayapur-friends.blend` supplies the posed models. The export script converts surface masks to vertex colours, splits the visitor into moving parts and builds a forward view for walking. The checked-in meshes are sufficient for Unity. See the gameplay notes for regeneration.
+
+## Supper for four
+
+The garden, growing carrots, fruit, cooking pot, table, chairs, Nani and the two additional dinner guests are prototype models built with the existing mesh helpers in `Tools/build_town.py`. They use the town’s vertex-colour material. The garden uses the small field west of Chiku’s lab. Nani’s kitchen uses the green house at map point (1051, 408), enlarged to give the table and stove walkable clearances. Its interior and the three guest designs are proposals for playtesting. Chiku uses his original model.

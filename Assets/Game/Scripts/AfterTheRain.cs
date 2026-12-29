@@ -24,6 +24,8 @@ public sealed partial class AfterTheRain : MonoBehaviour
     const string SaveKey="Mayapur.Town.1";
     const float WalkSpeed=358;
     Town town;
+    SupperView kitchen;
+    SupperState Food => state.supper;
     readonly Queue<Vector2> route=new();
     FriendModel guest;
     float previousDistance;
@@ -82,7 +84,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
             key=SaveKey+".automated";
             testDir=args[i+1];
             Directory.CreateDirectory(testDir);
-            if(System.Array.IndexOf(args,"-resumeRain")<0) PlayerPrefs.DeleteKey(key);
+            if(System.Array.IndexOf(args,"-resumeRain")<0 && System.Array.IndexOf(args,"-resumeKitchen")<0) PlayerPrefs.DeleteKey(key);
         }
         state=Outing.Load(key);
         view.orthographic=true;
@@ -130,6 +132,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         }
         guest=new FriendModel(transform,figures[Baagh],paint,shade,Baagh);
         props=new RainProps(transform,surface,shade);
+        kitchen=new SupperView(transform,town,friends[Chiku]);
         speaker=gameObject.AddComponent<AudioSource>();
         speaker.playOnAwake=false;
         drop=MakeSound("Water",460,980,.16f,.05f);
@@ -180,7 +183,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         Destroy(pose.gameObject);
     }
 
-    void Enter(Place destination,bool restore=false)
+    void Enter(Place destination,bool restore=false,Vector2? stop=null)
     {
         // A friend's portrait always takes you to their meeting place, even
         // when you are somewhere else in the same district. Closing the map
@@ -190,7 +193,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         state.upstairs=keep && state.upstairs && Town.Inside(state.feet)==1;
         town.Upper=state.upstairs;
         CancelWalk();
-        if(!keep)state.feet=Town.Starts[(int)destination];
+        if(!keep)state.feet=stop??Town.Starts[(int)destination];
         state.feet=town.paths.Snap(state.feet);
         state.place=Town.NearPlace(state.feet);
         state.positioned=true;
@@ -203,6 +206,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         hintUntil=clock+7;
         messageTime=0;
         town.Reveal(state.feet);
+        kitchen.Sync(Food,state.feet);
         Follow(0,true);
         Save();
     }
@@ -221,6 +225,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
                 if(kb.sKey.isPressed||kb.downArrowKey.isPressed) direction.y-=1;
                 if(kb.dKey.isPressed||kb.rightArrowKey.isPressed) direction.x+=1;
                 if(kb.aKey.isPressed||kb.leftArrowKey.isPressed) direction.x-=1;
+                if(Free && kb.eKey.wasPressedThisFrame) TrySupper(null);
                 if(kb.escapeKey.wasPressedThisFrame) Back();
                 if(kb.mKey.wasPressedThisFrame) ChangeMode(mode==ViewMode.Map ? ViewMode.Play : ViewMode.Map);
             }
@@ -248,6 +253,12 @@ public sealed partial class AfterTheRain : MonoBehaviour
         if(Free)
         {
             messageTime-=dt;
+            if(Food.Tick(dt))
+            {
+                kitchen.Sync(Food,state.feet);
+                Save();
+            }
+            kitchen.Animate(Food,state.lessMotion?0:clock);
             rideSpeed=Mathf.MoveTowards(rideSpeed,4,dt*7);
             if(!state.lessMotion)ride+=rideSpeed*dt;
             town.TurnWheel(ride);
@@ -271,6 +282,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         CancelWalk();
         input.CancelWorldGesture();
         settings=false;
+        bagOpen=false;
         mode=target;
         Sound(swish);
     }
@@ -353,6 +365,7 @@ public sealed partial class AfterTheRain : MonoBehaviour
         }
         PlaceVisitor(p);
         town.Reveal(p);
+        kitchen.Reveal(Food,p);
         dirty=true;
         settle=.4f;
     }

@@ -60,6 +60,9 @@ public partial class AfterTheRain
         float fair=Weight(Town.Wheel,198,542);
         width=Mathf.Lerp(width,1400,fair);
         bias+=(Town.Wheel-p)*.28f*fair;
+        float farm=Weight(SupperView.Farm,355,650);
+        width=Mathf.Lerp(width,998,farm);
+        bias=Vector2.Lerp(bias,(SupperView.Farm-p)*.93f,farm);
         int room=Town.Inside(p);
         if(room>=0)
         {
@@ -71,7 +74,9 @@ public partial class AfterTheRain
         rise=Mathf.Lerp(rise,.245f,yard);
         rise=Mathf.Lerp(rise,.245f,tea);
         rise=Mathf.Lerp(rise,.249f,fair);
+        rise=Mathf.Lerp(rise,.057f,farm);
         if(room>=0)rise=.061f;
+        if(room==SupperView.Kitchen)bias=(Town.Homes[room].center-p)*.85f;
         float port=Weight(Town.School,180,554);
         rise=Mathf.Lerp(rise,.014f,port);
         width=Mathf.Lerp(width,1660,port);
@@ -93,6 +98,15 @@ public partial class AfterTheRain
         rise=Mathf.Lerp(rise,.11f,cover);
         float pitch=Mathf.Lerp(room>=0?38:Stage.Tilt+bridge*5+port*8,tree?14:62,cover);
         if(state.lessMotion){angle=room==1?-9:0;pitch=room>=0?38:Stage.Tilt;}
+        // Look over the street trees at Nani's front door.
+        if(room<0)
+        {
+            float approach=Weight(SupperView.Doorstep,165,434);
+            pitch=Mathf.Lerp(pitch,42,approach);
+            width=Mathf.Lerp(width,975,approach);
+        }
+        pitch=Mathf.Lerp(pitch,42,farm);
+        angle=Mathf.Lerp(angle,-3,farm);
         float floorY=room==1 ? Visitor.root.position.y-6:0;
         if(snap || state.lessMotion)
         {

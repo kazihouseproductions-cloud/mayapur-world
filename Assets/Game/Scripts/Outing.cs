@@ -16,6 +16,7 @@ public sealed class Outing
     public Vector2 feet;
     public bool positioned, upstairs;
     public int townPlan;
+    public SupperState supper=new();
     public static readonly string[] Patterns = {"leaf","flower","firefly"};
     public static readonly string[] Paints = {"gold","blue","coral"};
     public string Motif => pattern < 0 ? "" : Patterns[pattern];
@@ -57,7 +58,12 @@ public sealed class Outing
             var o=JsonUtility.FromJson<Outing>(PlayerPrefs.GetString(key,""));
             if(o!=null && o.version==1 && (uint)o.place<4 && Valid(o.pattern) && Valid(o.paint) &&
                 Valid(o.servedPaint) && Valid(o.servedPattern) && (!o.printed || o.paint>=0 && o.pattern>=0)
-                && (!o.brought || o.servedPaint>=0 && o.servedPattern>=0) && (!o.guest || o.brought && o.seated)) return o;
+                && (!o.brought || o.servedPaint>=0 && o.servedPattern>=0) && (!o.guest || o.brought && o.seated))
+            {
+                // The first town saves predate the garden. Keep their whole outing.
+                if(o.supper==null || !o.supper.CompleteSave)o.supper=new SupperState();
+                return o;
+            }
         }
         catch(ArgumentException) { Debug.LogWarning("Unreadable outing. Opening the lane."); }
         return new Outing();
